@@ -28,7 +28,7 @@ activation.</p>
 <li><code>single-path</code> — boolean flag for single-branch expansion mode</li>
 </ul>
 <p>Example:</p>
-<pre><code class="html"><span class="hl-8">&lt;</span><span class="hl-9">aash-tree-view</span><span class="hl-1"> </span><span class="hl-10">id</span><span class="hl-1">=</span><span class="hl-11">&quot;myTree&quot;</span><span class="hl-1"> </span><span class="hl-10">single-path</span><span class="hl-8">&gt;</span><br/><span class="hl-8">&lt;/</span><span class="hl-9">aash-tree-view</span><span class="hl-8">&gt;</span><br/><span class="hl-8">&lt;</span><span class="hl-9">script</span><span class="hl-8">&gt;</span><br/><span class="hl-13">  </span><span class="hl-5">const</span><span class="hl-13"> </span><span class="hl-12">tree</span><span class="hl-13"> </span><span class="hl-1">=</span><span class="hl-13"> </span><span class="hl-2">document</span><span class="hl-13">.</span><span class="hl-4">getElementById</span><span class="hl-13">(</span><span class="hl-3">&#39;myTree&#39;</span><span class="hl-13">);</span><br/><span class="hl-13">  </span><span class="hl-2">tree</span><span class="hl-13">.</span><span class="hl-2">roots</span><span class="hl-13"> </span><span class="hl-1">=</span><span class="hl-13"> [</span><br/><span class="hl-13">    { </span><span class="hl-2">segment:</span><span class="hl-13"> </span><span class="hl-3">&#39;a&#39;</span><span class="hl-13">, </span><span class="hl-2">label:</span><span class="hl-13"> </span><span class="hl-3">&#39;A&#39;</span><span class="hl-13">,</span><br/><span class="hl-13">      </span><span class="hl-2">children:</span><span class="hl-13"> [</span><br/><span class="hl-13">        { </span><span class="hl-2">segment:</span><span class="hl-13"> </span><span class="hl-3">&#39;a1&#39;</span><span class="hl-13">, </span><span class="hl-2">label:</span><span class="hl-13"> </span><span class="hl-3">&#39;A1&#39;</span><span class="hl-13">, </span><span class="hl-2">children:</span><span class="hl-13"> [] }</span><br/><span class="hl-13">      ]}</span><br/><span class="hl-13">  ];</span><br/><span class="hl-8">&lt;/</span><span class="hl-9">script</span><span class="hl-8">&gt;</span>
+<pre><code class="html"><span class="hl-8">&lt;</span><span class="hl-9">aash-tree-view</span><span class="hl-1"> </span><span class="hl-10">id</span><span class="hl-1">=</span><span class="hl-11">&quot;myTree&quot;</span><span class="hl-1"> </span><span class="hl-10">single-path</span><span class="hl-8">&gt;</span><br/><span class="hl-8">&lt;/</span><span class="hl-9">aash-tree-view</span><span class="hl-8">&gt;</span><br/><span class="hl-8">&lt;</span><span class="hl-9">script</span><span class="hl-8">&gt;</span><br/><span class="hl-16">  </span><span class="hl-5">const</span><span class="hl-16"> </span><span class="hl-12">tree</span><span class="hl-16"> </span><span class="hl-1">=</span><span class="hl-16"> </span><span class="hl-2">document</span><span class="hl-16">.</span><span class="hl-4">getElementById</span><span class="hl-16">(</span><span class="hl-3">&#39;myTree&#39;</span><span class="hl-16">);</span><br/><span class="hl-16">  </span><span class="hl-2">tree</span><span class="hl-16">.</span><span class="hl-2">roots</span><span class="hl-16"> </span><span class="hl-1">=</span><span class="hl-16"> [</span><br/><span class="hl-16">    { </span><span class="hl-2">segment:</span><span class="hl-16"> </span><span class="hl-3">&#39;a&#39;</span><span class="hl-16">, </span><span class="hl-2">label:</span><span class="hl-16"> </span><span class="hl-3">&#39;A&#39;</span><span class="hl-16">,</span><br/><span class="hl-16">      </span><span class="hl-2">children:</span><span class="hl-16"> [</span><br/><span class="hl-16">        { </span><span class="hl-2">segment:</span><span class="hl-16"> </span><span class="hl-3">&#39;a1&#39;</span><span class="hl-16">, </span><span class="hl-2">label:</span><span class="hl-16"> </span><span class="hl-3">&#39;A1&#39;</span><span class="hl-16">, </span><span class="hl-2">children:</span><span class="hl-16"> [] }</span><br/><span class="hl-16">      ]}</span><br/><span class="hl-16">  ];</span><br/><span class="hl-8">&lt;/</span><span class="hl-9">script</span><span class="hl-8">&gt;</span>
 </code><button type="button">Copy</button></pre>
 
 <h2 id="label-replacement" class="tsd-anchor-link">Label Replacement<a href="#label-replacement" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
@@ -51,7 +51,7 @@ the default label <code>&lt;span&gt;</code> for that node.</p>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">AashTreeView</span></li></ul></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/1d4f9bca32074fa15241fbac5ba6c37ccdbbc5f1/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L91">src/components/tree-view/AashTreeView.ts:91</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/cbd181e121186c746d599e33c4db22dda67d172f/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L91">src/components/tree-view/AashTreeView.ts:91</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -419,7 +419,7 @@ the default label <code>&lt;span&gt;</code> for that node.</p>
 <h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">AashTreeView</a></h4><aside class="tsd-sources">
 <p>Overrides HTMLElement.constructor</p>
 <ul>
-<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/1d4f9bca32074fa15241fbac5ba6c37ccdbbc5f1/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L99">src/components/tree-view/AashTreeView.ts:99</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/cbd181e121186c746d599e33c4db22dda67d172f/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L99">src/components/tree-view/AashTreeView.ts:99</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -2480,7 +2480,7 @@ the default label <code>&lt;span&gt;</code> for that node.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/1d4f9bca32074fa15241fbac5ba6c37ccdbbc5f1/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L319">src/components/tree-view/AashTreeView.ts:319</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/cbd181e121186c746d599e33c4db22dda67d172f/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L319">src/components/tree-view/AashTreeView.ts:319</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="onselected"><span>on<wbr/>Selected</span><a href="#onselected" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -2497,7 +2497,7 @@ the default label <code>&lt;span&gt;</code> for that node.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/1d4f9bca32074fa15241fbac5ba6c37ccdbbc5f1/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L329">src/components/tree-view/AashTreeView.ts:329</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/cbd181e121186c746d599e33c4db22dda67d172f/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L329">src/components/tree-view/AashTreeView.ts:329</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="ontoggle-1"><span>on<wbr/>Toggle</span><a href="#ontoggle-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -2514,7 +2514,7 @@ desired state to allow or deny the toggle.</p>
 <li><span><span class="tsd-kind-parameter">value</span>: <span class="tsd-signature-type">ToggleVetoer</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/1d4f9bca32074fa15241fbac5ba6c37ccdbbc5f1/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L309">src/components/tree-view/AashTreeView.ts:309</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/cbd181e121186c746d599e33c4db22dda67d172f/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L309">src/components/tree-view/AashTreeView.ts:309</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited tsd-is-external">
 <h3 class="tsd-anchor-link" id="part"><span>part</span><a href="#part" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited tsd-is-external">
@@ -2555,7 +2555,7 @@ desired state to allow or deny the toggle.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/1d4f9bca32074fa15241fbac5ba6c37ccdbbc5f1/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L298">src/components/tree-view/AashTreeView.ts:298</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/cbd181e121186c746d599e33c4db22dda67d172f/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L298">src/components/tree-view/AashTreeView.ts:298</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="singlepath"><span>single<wbr/>Path</span><a href="#singlepath" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -2571,7 +2571,7 @@ expanded node on a different branch.</p>
 <li><span><span class="tsd-kind-parameter">value</span>: <span class="tsd-signature-type">boolean</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/1d4f9bca32074fa15241fbac5ba6c37ccdbbc5f1/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L339">src/components/tree-view/AashTreeView.ts:339</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/cbd181e121186c746d599e33c4db22dda67d172f/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L339">src/components/tree-view/AashTreeView.ts:339</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited tsd-is-external">
 <h3 class="tsd-anchor-link" id="style"><span>style</span><a href="#style" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited tsd-is-external">
@@ -2942,7 +2942,7 @@ expanded node on a different branch.</p>
 <div class="tsd-description">
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/1d4f9bca32074fa15241fbac5ba6c37ccdbbc5f1/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L139">src/components/tree-view/AashTreeView.ts:139</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/cbd181e121186c746d599e33c4db22dda67d172f/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L139">src/components/tree-view/AashTreeView.ts:139</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited tsd-is-external">
 <h3 class="tsd-anchor-link" id="contains"><span>contains</span><a href="#contains" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited tsd-is-external">
@@ -2968,7 +2968,7 @@ expanded node on a different branch.</p>
 <div class="tsd-description">
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">object</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/1d4f9bca32074fa15241fbac5ba6c37ccdbbc5f1/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L148">src/components/tree-view/AashTreeView.ts:148</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/cbd181e121186c746d599e33c4db22dda67d172f/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L148">src/components/tree-view/AashTreeView.ts:148</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected">
 <h3 class="tsd-anchor-link" id="disconnectedcallback"><code class="tsd-tag">Protected</code><span>disconnected<wbr/>Callback</span><a href="#disconnectedcallback" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected">
@@ -2977,7 +2977,7 @@ expanded node on a different branch.</p>
 <div class="tsd-description">
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/1d4f9bca32074fa15241fbac5ba6c37ccdbbc5f1/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L143">src/components/tree-view/AashTreeView.ts:143</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/cbd181e121186c746d599e33c4db22dda67d172f/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L143">src/components/tree-view/AashTreeView.ts:143</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited tsd-is-external">
 <h3 class="tsd-anchor-link" id="dispatchevent"><span>dispatch<wbr/>Event</span><a href="#dispatchevent" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited tsd-is-external">
@@ -3682,7 +3682,7 @@ toggles expansion or fires the selection callback.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/1d4f9bca32074fa15241fbac5ba6c37ccdbbc5f1/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L198">src/components/tree-view/AashTreeView.ts:198</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/cbd181e121186c746d599e33c4db22dda67d172f/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L198">src/components/tree-view/AashTreeView.ts:198</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="onkey"><span>on<wbr/>Key</span><a href="#onkey" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -3700,7 +3700,7 @@ for movement, Enter/Space for activation, and Home/End for first/last.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/1d4f9bca32074fa15241fbac5ba6c37ccdbbc5f1/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L215">src/components/tree-view/AashTreeView.ts:215</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/cbd181e121186c746d599e33c4db22dda67d172f/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L215">src/components/tree-view/AashTreeView.ts:215</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited tsd-is-external">
 <h3 class="tsd-anchor-link" id="prepend"><span>prepend</span><a href="#prepend" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited tsd-is-external">
@@ -4033,7 +4033,7 @@ for movement, Enter/Space for activation, and Home/End for first/last.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/1d4f9bca32074fa15241fbac5ba6c37ccdbbc5f1/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L154">src/components/tree-view/AashTreeView.ts:154</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/mnlipp/jgrapes-webconsole/blob/cbd181e121186c746d599e33c4db22dda67d172f/aash-ajs-components/src/components/tree-view/AashTreeView.ts#L154">src/components/tree-view/AashTreeView.ts:154</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited tsd-is-external">
 <h3 class="tsd-anchor-link" id="replacechild"><span>replace<wbr/>Child</span><a href="#replacechild" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited tsd-is-external">

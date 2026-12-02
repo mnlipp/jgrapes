@@ -223,6 +223,23 @@ moves the original <code>&lt;template&gt;</code> elements.</li>
 <li><strong>Observer is childList-only</strong> — watching <code>childList: true</code> on the host
 catches added/removed templates without triggering on inner changes.</li>
 </ol>
+<h2 id="styling" class="tsd-anchor-link">Styling<a href="#styling" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>This library provides <strong>headless</strong> (unstyled) components. Only the styles
+strictly required for correct layout and interaction are defined — for
+example, <code>display: flex</code>, <code>position</code>, sizing, or <code>cursor</code> values that
+enable the component's behavior.</p>
+<p>All built-in styles are injected into <code>document.head</code> via an <code>injectStyles()</code>
+function at the bottom of each component's source file. A sentinel attribute
+on the <code>&lt;style&gt;</code> element ensures injection happens only once per page.</p>
+<p>Because styles live in a shared <code>&lt;style&gt;</code> block rather than inline, they are
+straightforward to override. Simply add your own CSS rules with equal or
+higher specificity after the library's scripts load:</p>
+<pre><code class="css"><span class="hl-7">/* Override the splitter bar width and color */</span><br/><span class="hl-13">.aash-splitter-bar</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-10">width</span><span class="hl-1">: </span><span class="hl-14">6px</span><span class="hl-1">;</span><br/><span class="hl-1">    </span><span class="hl-10">background</span><span class="hl-1">: </span><span class="hl-15">#4a90d9</span><span class="hl-1">;</span><br/><span class="hl-1">}</span>
+</code><button type="button">Copy</button></pre>
+
+<p>When extending a component, keep inline styles to reactive values only
+(e.g. dynamic widths via <code>:style</code>). Structural styles belong in the
+<code>injectStyles()</code> block so consumers can customize them.</p>
 <h2 id="building" class="tsd-anchor-link">Building<a href="#building" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <pre><code class="bash"><span class="hl-4">npm</span><span class="hl-1"> </span><span class="hl-3">run</span><span class="hl-1"> </span><span class="hl-3">build</span>
 </code><button type="button">Copy</button></pre>
@@ -263,6 +280,7 @@ catches added/removed templates without triggering on inner changes.</li>
 <li><a href="#implementation"><span>Implementation</span></a></li>
 <li><a href="#static-teleport-no-loop"><span>Static <wbr/>Teleport (no loop)</span></a></li>
 <li><a href="#rules"><span>Rules</span></a></li></ul></li>
+<li><a href="#styling"><span>Styling</span></a></li>
 <li><a href="#building"><span>Building</span></a></li></ul></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="../modules.html">Components for AaSH (ARIA augmented Semantic HTML)</a>
