@@ -115,7 +115,7 @@
 <span class="source-line-no">101</span><span id="line-101"> * impossible to establish new connections.</span>
 <span class="source-line-no">102</span><span id="line-102"> */</span>
 <span class="source-line-no">103</span><span id="line-103">@SuppressWarnings({ "PMD.ExcessiveImports", "PMD.EmptyCatchBlock",</span>
-<span class="source-line-no">104</span><span id="line-104">    "PMD.CouplingBetweenObjects", "PMD.AvoidSynchronizedStatement" })</span>
+<span class="source-line-no">104</span><span id="line-104">    "PMD.AvoidSynchronizedStatement" })</span>
 <span class="source-line-no">105</span><span id="line-105">public class SocketServer extends SocketConnectionManager</span>
 <span class="source-line-no">106</span><span id="line-106">        implements NioHandler {</span>
 <span class="source-line-no">107</span><span id="line-107"></span>
@@ -161,7 +161,7 @@
 <span class="source-line-no">147</span><span id="line-147"></span>
 <span class="source-line-no">148</span><span id="line-148">        @Override</span>
 <span class="source-line-no">149</span><span id="line-149">        @SuppressWarnings({ "PMD.AvoidInstantiatingObjectsInLoops",</span>
-<span class="source-line-no">150</span><span id="line-150">            "PMD.CognitiveComplexity" })</span>
+<span class="source-line-no">150</span><span id="line-150">            "PMD.CognitiveComplexity", "PMD.OverridingThreadRun" })</span>
 <span class="source-line-no">151</span><span id="line-151">        public void run() {</span>
 <span class="source-line-no">152</span><span id="line-152">            if (connLimiter == null) {</span>
 <span class="source-line-no">153</span><span id="line-153">                return;</span>
