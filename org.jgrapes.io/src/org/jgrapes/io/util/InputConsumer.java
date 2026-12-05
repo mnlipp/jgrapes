@@ -46,7 +46,8 @@ public interface InputConsumer {
      * Calls {@link #feed(ManagedBuffer)} with the provided event's
      * buffer.
      * 
-     * Calling this method with `null` indicates the end of the feed.
+     * Calling this method with `null` or with an event that has
+     * end of record set indicates the end of the feed.
      *
      * @param event the event
      */
@@ -55,6 +56,9 @@ public interface InputConsumer {
             feed((ManagedBuffer<W>) null);
         } else {
             feed(event.buffer());
+            if (event.isEndOfRecord()) {
+                feed((ManagedBuffer<W>) null);
+            }
         }
     }
 
