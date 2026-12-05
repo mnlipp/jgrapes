@@ -13,5 +13,7 @@
 	<classpathentry kind="lib" path="/home/mnl/.m2/repository/org/jdrupes/gitversioning/api/0.7.0/api-0.7.0.jar"/>
 	<classpathentry kind="lib" path="/home/mnl/.m2/repository/org/jdrupes/gitversioning/core/0.7.0/core-0.7.0.jar"/>
 	<classpathentry kind="lib" path="/home/mnl/.m2/repository/org/eclipse/jgit/org.eclipse.jgit/7.7.1.202607240634-r/org.eclipse.jgit-7.7.1.202607240634-r.jar"/>
+	<classpathentry kind="lib" path="/home/mnl/.m2/repository/org/jdrupes/jdbld-ext-checkstyle/0.1.0/jdbld-ext-checkstyle-0.1.0.jar"/>
+	<classpathentry kind="lib" path="/home/mnl/.m2/repository/org/jdrupes/jdbld-ext-pmd/0.1.0/jdbld-ext-pmd-0.1.0.jar"/>
 	<classpathentry kind="output" path="bin"/>
 </classpath>

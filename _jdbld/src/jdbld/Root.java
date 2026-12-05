@@ -48,10 +48,14 @@ import org.jdrupes.builder.api.RootProject;
 import org.jdrupes.builder.ext.bnd.BndAnalyzer;
 import org.jdrupes.builder.ext.bnd.BndBaselineEvaluation;
 import org.jdrupes.builder.ext.bnd.BndBaseliner;
+import org.jdrupes.builder.ext.checkstyle.CheckstyleChecker;
+import org.jdrupes.builder.ext.pmd.PmdChecker;
 import org.jdrupes.builder.core.AbstractRootProject;
 import org.jdrupes.builder.core.VersionReporter;
 import org.jdrupes.builder.eclipse.EclipseConfiguration;
 import org.jdrupes.builder.eclipse.EclipseConfigurator;
+import static org.jdrupes.builder.ext.checkstyle.CheckstyleTypes.*;
+import static org.jdrupes.builder.ext.pmd.PmdTypes.*;
 import org.jdrupes.builder.java.JavaCompiler;
 import org.jdrupes.builder.java.JavaLibraryProject;
 import org.jdrupes.builder.java.JavaProject;
@@ -124,6 +128,10 @@ public class Root extends AbstractRootProject {
         commandAlias("test").resources(of(TestResultType));
         commandAlias("eclipse")
             .resources(of(new ResourceType<EclipseConfiguration>() {}));
+        commandAlias("checkstyle").description("Run checkstyle")
+            .projects("**").resources(of(CheckstyleResultType));
+        commandAlias("pmd").description("Run PMD")
+            .projects("**").resources(of(PmdResultType));
         commandAlias("runGreeter")
             .resources(of(ExecResultType).withName("Greeter"));
         commandAlias("runEchoUntilQuit")
@@ -169,17 +177,14 @@ public class Root extends AbstractRootProject {
     private static void setupCommonGenerators(Project project) {
         project.generator(VersionReporter::new);
         if (project instanceof JavaProject) {
+            Path srcDir;
+            Path resourceDir;
             if (!(project instanceof MergedTestProject)) {
-                project.generator(JavaCompiler::new)
-                    .addSources(Path.of("src"), "**/*.java")
-                    .options("--release", "21");
-                project.generator(JavaResourceCollector::new)
-                    .add(Path.of("resources"), "**/*");
+                srcDir = Path.of("src");
+                resourceDir = Path.of("resources");
             } else {
-                project.generator(JavaCompiler::new).addSources(Path.of("test"),
-                    "**/*.java").options("--release", "21");
-                project.generator(JavaResourceCollector::new).add(Path.of(
-                    "test-resources"), "**/*");
+                srcDir = Path.of("test");
+                resourceDir = Path.of("test-resources");
                 project.dependency(Consume, new MvnRepoLookup()
                     .addRepositories(project.get(LookupRepositories))
                     .resolve("junit:junit:4.13.2")
@@ -192,6 +197,15 @@ public class Root extends AbstractRootProject {
                 project.dependency(Supply, JUnitTestRunner::new)
                     .syncOn(Root.class);
             }
+            project.generator(JavaCompiler::new).addSources(srcDir, "**/*.java")
+                .options("--release", "25");
+            project.generator(JavaResourceCollector::new)
+                .add(resourceDir, "**/*");
+            project.dependency(Consume, new CheckstyleChecker(project)
+                .addSources(srcDir, "**/*.java"));
+            project.dependency(Consume, new PmdChecker(project).config(
+                project.rootProject().directory().resolve("ruleset.xml"))
+                .addSources(srcDir, "**/*.java"));
         }
         if (project instanceof JavaLibraryProject) {
             // Generate POM
