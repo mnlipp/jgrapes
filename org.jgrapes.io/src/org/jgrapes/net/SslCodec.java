@@ -74,7 +74,6 @@ import org.jgrapes.net.events.Connected;
  * encrypted data and are decoded to {@link Output} events on
  * the plain channel ("downstream") and vice versa.
  */
-@SuppressWarnings({ "PMD.CouplingBetweenObjects" })
 public class SslCodec extends Component {
 
     private final Channel encryptedChannel;

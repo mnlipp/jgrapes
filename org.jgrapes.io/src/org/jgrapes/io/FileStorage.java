@@ -57,8 +57,7 @@ import org.jgrapes.io.util.ManagedBufferPool;
 /**
  * A component that reads from or writes to a file.
  */
-@SuppressWarnings({ "PMD.CouplingBetweenObjects",
-    "PMD.AvoidSynchronizedStatement" })
+@SuppressWarnings({ "PMD.AvoidSynchronizedStatement" })
 public class FileStorage extends Component {
 
     private int bufferSize;

@@ -101,7 +101,7 @@ import org.jgrapes.util.events.ConfigurationUpdate;
  * impossible to establish new connections.
  */
 @SuppressWarnings({ "PMD.ExcessiveImports", "PMD.EmptyCatchBlock",
-    "PMD.CouplingBetweenObjects", "PMD.AvoidSynchronizedStatement" })
+    "PMD.AvoidSynchronizedStatement" })
 public class SocketServer extends SocketConnectionManager
         implements NioHandler {
 
@@ -147,7 +147,7 @@ public class SocketServer extends SocketConnectionManager
 
         @Override
         @SuppressWarnings({ "PMD.AvoidInstantiatingObjectsInLoops",
-            "PMD.CognitiveComplexity" })
+            "PMD.CognitiveComplexity", "PMD.OverridingThreadRun" })
         public void run() {
             if (connLimiter == null) {
                 return;

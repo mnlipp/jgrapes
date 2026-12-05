@@ -84,7 +84,7 @@ import org.jgrapes.io.events.Output;
  * @param <W> the type of the wrapped (managed) buffer
  * @param <T> the type of the content buffer that is wrapped
  */
-@SuppressWarnings({ "PMD.EmptyCatchBlock", "PMD.CouplingBetweenObjects" })
+@SuppressWarnings({ "PMD.EmptyCatchBlock" })
 public class ManagedBufferPool<W extends ManagedBuffer<T>, T extends Buffer>
         implements BufferCollector<W> {
 

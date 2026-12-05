@@ -168,8 +168,7 @@ public abstract class ConnectionManager<
         /**
          * @param mainChannel
          */
-        @SuppressWarnings({ "unchecked",
-            "PMD.ConstructorCallsOverridableMethod" })
+        @SuppressWarnings({ "unchecked" })
         public Connection(Channel mainChannel) {
             super(mainChannel);
             synchronized (ConnectionManager.this) {
