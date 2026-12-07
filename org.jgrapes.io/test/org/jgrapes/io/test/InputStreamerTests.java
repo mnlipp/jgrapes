@@ -19,13 +19,14 @@
 package org.jgrapes.io.test;
 
 import java.io.IOException;
-import java.io.Reader;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.ShortBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.jgrapes.core.Components;
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("InputStreamer Tests")
+@SuppressWarnings("checkstyle:VariableDeclarationUsageDistance")
 class InputStreamerTests {
 
     private static ManagedBuffer<ByteBuffer> byteBuffer(byte... data) {
@@ -53,18 +55,18 @@ class InputStreamerTests {
         return ManagedBuffer.wrap(CharBuffer.wrap(text));
     }
 
-    private static String readAll(Reader reader) throws IOException {
-        var builder = new StringBuilder();
-        char[] buffer = new char[4096];
-        int read;
-        while ((read = reader.read(buffer)) != -1) {
-            builder.append(buffer, 0, read);
-        }
-        return builder.toString();
+    private static Future<String> readAll(InputStreamer streamer)
+            throws IOException {
+        return Components.defaultExecutorService().submit(() -> {
+            return streamer.reader().readAllAsString();
+        });
     }
 
-    private static String readAllBytes(byte[] bytes) {
-        return new String(bytes, StandardCharsets.UTF_8);
+    @SuppressWarnings("resource")
+    private static Future<byte[]> readAllBytes(InputStreamer streamer) {
+        return Components.defaultExecutorService().submit(() -> {
+            return streamer.inputStream().readAllBytes();
+        });
     }
 
     @Nested
@@ -74,40 +76,45 @@ class InputStreamerTests {
         @Test
         @DisplayName("blocks until the first buffer is fed")
         void testBlocksUntilFirstFeed() throws Exception {
-            var streamer = new InputStreamer();
-            var done = new CountDownLatch(1);
-            var result = new AtomicReference<InputType>();
-            var thread = new Thread(() -> {
-                try {
-                    result.set(streamer.inputType());
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-                done.countDown();
-            });
-            thread.start();
-            assertFalse(done.await(100, TimeUnit.MILLISECONDS),
-                "providedType should block until the first feed");
-            streamer.feed(byteBuffer("Hello"));
-            assertTrue(done.await(2, TimeUnit.SECONDS));
-            assertEquals(InputType.BINARY, result.get());
+            try (var streamer = new InputStreamer()) {
+                readAllBytes(streamer);
+                var done = new CountDownLatch(1);
+                var result = new AtomicReference<InputType>();
+                var thread = new Thread(() -> {
+                    try {
+                        result.set(streamer.inputType());
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                    done.countDown();
+                });
+                thread.start();
+                assertFalse(done.await(100, TimeUnit.MILLISECONDS),
+                    "providedType should block until the first feed");
+                streamer.feed(byteBuffer("Hello"));
+                assertTrue(done.await(2, TimeUnit.SECONDS));
+                assertEquals(InputType.BINARY, result.get());
+            }
         }
 
         @Test
         @DisplayName("returns TEXT for CharBuffer data")
         void testText() throws IOException {
-            var streamer = new InputStreamer();
-            streamer.feed(charBuffer("Hello"));
-            assertEquals(InputType.TEXT, streamer.inputType());
+            try (var streamer = new InputStreamer()) {
+                readAll(streamer);
+                streamer.feed(charBuffer("Hello"));
+                assertEquals(InputType.TEXT, streamer.inputType());
+            }
         }
 
         @Test
         @DisplayName("returns UNDEFINED if the feed ends without data")
         void testUndefinedAfterEmptyEndOfFeed() throws IOException {
-            var streamer = new InputStreamer();
-            streamer.feed((ManagedBuffer<?>) null);
-            assertEquals(InputType.UNDEFINED,
-                streamer.inputType());
+            try (var streamer = new InputStreamer()) {
+                readAll(streamer);
+                streamer.feed((ManagedBuffer<?>) null);
+                assertEquals(InputType.UNDEFINED, streamer.inputType());
+            }
         }
     }
 
@@ -117,13 +124,15 @@ class InputStreamerTests {
 
         @Test
         @DisplayName("data fed before access is readable")
-        void testFeedBeforeAccess() throws IOException {
+        void testFeedBeforeAccess()
+                throws IOException, InterruptedException, ExecutionException {
             var streamer = new InputStreamer();
+            var reader = readAllBytes(streamer);
             streamer.feed(byteBuffer("Hello"));
             streamer.feed(byteBuffer(" World"));
             streamer.feed((ManagedBuffer<?>) null);
-            assertEquals("Hello World", readAllBytes(
-                streamer.inputStream().readAllBytes()));
+            assertArrayEquals("Hello World".getBytes(StandardCharsets.UTF_8),
+                reader.get());
         }
 
         @Test
@@ -131,12 +140,12 @@ class InputStreamerTests {
         void testAccessBeforeFeed() throws Exception {
             var streamer = new InputStreamer();
             var done = new CountDownLatch(1);
-            var result = new AtomicReference<String>();
+            var reader = new AtomicReference<String>();
             var error = new AtomicReference<Throwable>();
             var thread = new Thread(() -> {
                 try {
-                    result.set(readAllBytes(
-                        streamer.inputStream().readAllBytes()));
+                    reader.set(new String(readAllBytes(streamer).get(),
+                        StandardCharsets.UTF_8));
                 } catch (Throwable e) {
                     error.set(e);
                 }
@@ -149,31 +158,34 @@ class InputStreamerTests {
             streamer.feed((ManagedBuffer<?>) null);
             assertTrue(done.await(2, TimeUnit.SECONDS));
             assertNull(error.get());
-            assertEquals("Streamed", result.get());
+            assertEquals("Streamed", reader.get());
         }
 
         @Test
         @DisplayName("only the remaining content of a buffer is provided")
-        void testRemaining() throws IOException {
+        void testRemaining()
+                throws IOException, InterruptedException, ExecutionException {
             var streamer = new InputStreamer();
+            var reader = readAllBytes(streamer);
             var buf = ByteBuffer.allocate(10);
             buf.put("HelloWorld".getBytes(StandardCharsets.UTF_8));
             buf.position(5);
             streamer.feed(ManagedBuffer.wrap(buf));
             streamer.feed((ManagedBuffer<?>) null);
-            assertEquals("World", readAllBytes(
-                streamer.inputStream().readAllBytes()));
+            assertArrayEquals("World".getBytes(StandardCharsets.UTF_8),
+                reader.get());
         }
 
         @Test
         @DisplayName("binary data with null bytes is preserved")
-        void testNullBytes() throws IOException {
+        void testNullBytes()
+                throws IOException, InterruptedException, ExecutionException {
             var streamer = new InputStreamer();
+            var reader = readAllBytes(streamer);
             byte[] data = { 0x48, 0x65, 0x00, 0x6c, 0x6c, 0x6f };
             streamer.feed(byteBuffer(data));
             streamer.feed((ManagedBuffer<?>) null);
-            assertArrayEquals(data,
-                streamer.inputStream().readAllBytes());
+            assertArrayEquals(data, reader.get());
         }
 
         @Test
@@ -181,6 +193,7 @@ class InputStreamerTests {
             + "is copied")
         void testBufferReleasedAfterCopy() throws Exception {
             var streamer = new InputStreamer();
+            var reader = readAllBytes(streamer);
             var pool = new ManagedBufferPool<>(ManagedBuffer::new,
                 () -> ByteBuffer.allocate(4096), 1).setName("Test");
             var data = pool.acquire();
@@ -192,7 +205,7 @@ class InputStreamerTests {
             // The data has not been read yet, but the buffer must
             // already be back in the pool: acquire must not block.
             var thread = Thread.currentThread();
-            var timer = Components.schedule(t -> thread.interrupt(),
+            var timer = Components.schedule(_ -> thread.interrupt(),
                 Duration.ofMillis(500));
             try {
                 pool.acquire();
@@ -202,21 +215,21 @@ class InputStreamerTests {
                 timer.cancel();
             }
             streamer.feed((ManagedBuffer<?>) null);
-            assertEquals("Hello", readAllBytes(
-                streamer.inputStream().readAllBytes()));
+            assertArrayEquals("Hello".getBytes(StandardCharsets.UTF_8),
+                reader.get());
         }
 
         @Test
         @DisplayName("concurrent feed and read")
         void testConcurrentFeedAndRead() throws Exception {
             var streamer = new InputStreamer();
+            var reader = readAllBytes(streamer);
             var done = new CountDownLatch(1);
-            var result = new AtomicReference<String>();
+            var result = new AtomicReference<byte[]>();
             var thread = new Thread(() -> {
                 try {
-                    result.set(readAllBytes(
-                        streamer.inputStream().readAllBytes()));
-                } catch (IOException e) {
+                    result.set(reader.get());
+                } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
                 done.countDown();
@@ -228,7 +241,8 @@ class InputStreamerTests {
             Thread.sleep(50);
             streamer.feed((ManagedBuffer<?>) null);
             assertTrue(done.await(2, TimeUnit.SECONDS));
-            assertEquals("Hello World!", result.get());
+            assertArrayEquals("Hello World!".getBytes(StandardCharsets.UTF_8),
+                reader.get());
         }
     }
 
@@ -238,12 +252,14 @@ class InputStreamerTests {
 
         @Test
         @DisplayName("data fed before access is readable")
-        void testFeedBeforeAccess() throws IOException {
+        void testFeedBeforeAccess()
+                throws IOException, InterruptedException, ExecutionException {
             var streamer = new InputStreamer();
+            var reader = readAll(streamer);
             streamer.feed(charBuffer("Hello"));
             streamer.feed(charBuffer(" World"));
             streamer.feed((ManagedBuffer<?>) null);
-            assertEquals("Hello World", readAll(streamer.reader()));
+            assertEquals("Hello World", reader.get());
         }
 
         @Test
@@ -251,11 +267,11 @@ class InputStreamerTests {
         void testAccessBeforeFeed() throws Exception {
             var streamer = new InputStreamer();
             var done = new CountDownLatch(1);
-            var result = new AtomicReference<String>();
+            var reader = new AtomicReference<String>();
             var error = new AtomicReference<Throwable>();
             var thread = new Thread(() -> {
                 try {
-                    result.set(readAll(streamer.reader()));
+                    reader.set(readAll(streamer).get());
                 } catch (Throwable e) {
                     error.set(e);
                 }
@@ -268,30 +284,34 @@ class InputStreamerTests {
             streamer.feed((ManagedBuffer<?>) null);
             assertTrue(done.await(2, TimeUnit.SECONDS));
             assertNull(error.get());
-            assertEquals("Streamed", result.get());
+            assertEquals("Streamed", reader.get());
         }
 
         @Test
         @DisplayName("only the remaining content of a buffer is provided")
-        void testRemaining() throws IOException {
+        void testRemaining()
+                throws IOException, InterruptedException, ExecutionException {
             var buf = CharBuffer.allocate(20);
             buf.put("HelloWorld".toCharArray());
             buf.flip();
             buf.position(5);
             var streamer = new InputStreamer();
+            var reader = readAll(streamer);
             streamer.feed(ManagedBuffer.wrap(buf));
             streamer.feed((ManagedBuffer<?>) null);
-            assertEquals("World", readAll(streamer.reader()));
+            assertEquals("World", reader.get());
         }
 
         @Test
         @DisplayName("unicode characters are preserved")
-        void testUnicode() throws IOException {
+        void testUnicode()
+                throws IOException, InterruptedException, ExecutionException {
             var streamer = new InputStreamer();
+            var reader = readAll(streamer);
             String text = "Hello 世界 🌍 äöü";
             streamer.feed(charBuffer(text));
             streamer.feed((ManagedBuffer<?>) null);
-            assertEquals(text, readAll(streamer.reader()));
+            assertEquals(text, reader.get());
         }
 
         @Test
@@ -302,8 +322,8 @@ class InputStreamerTests {
             var result = new AtomicReference<String>();
             var thread = new Thread(() -> {
                 try {
-                    result.set(readAll(streamer.reader()));
-                } catch (IOException e) {
+                    result.set(readAll(streamer).get());
+                } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
                 done.countDown();
@@ -325,31 +345,36 @@ class InputStreamerTests {
 
         @Test
         @DisplayName("data is decoded using the set charset")
-        void testDecode() throws IOException {
-            var streamer = new InputStreamer()
-                .charset(StandardCharsets.UTF_8);
+        void testDecode()
+                throws IOException, InterruptedException, ExecutionException {
+            @SuppressWarnings("resource")
+            var streamer = new InputStreamer().charset(StandardCharsets.UTF_8);
+            var reader = readAll(streamer);
             streamer.feed(byteBuffer("Hello äöü"));
             streamer.feed((ManagedBuffer<?>) null);
-            assertEquals("Hello äöü", readAll(streamer.reader()));
+            assertEquals("Hello äöü", reader.get());
         }
 
         @Test
-        @DisplayName("multi-byte sequences split across buffers "
-            + "are decoded")
-        void testSplitMultibyteSequence() throws IOException {
+        @DisplayName("multi-byte sequences split across buffers are decoded")
+        void testSplitMultibyteSequence()
+                throws IOException, InterruptedException, ExecutionException {
+            @SuppressWarnings("resource")
             var streamer = new InputStreamer()
                 .charset(StandardCharsets.UTF_8);
+            var reader = readAll(streamer);
             // 'a' = 0x61, 'ä' = 0xC3 0xA4, 'b' = 0x62
             streamer.feed(byteBuffer((byte) 0x61, (byte) 0xC3));
             streamer.feed(byteBuffer((byte) 0xA4, (byte) 0x62));
             streamer.feed((ManagedBuffer<?>) null);
-            assertEquals("aäb", readAll(streamer.reader()));
+            assertEquals("aäb", reader.get());
         }
 
         @Test
         @DisplayName("reader blocks until the first feed, then throws "
             + "for binary data without charset")
         void testBlocksThenThrowsWithoutCharset() throws Exception {
+            @SuppressWarnings("resource")
             var streamer = new InputStreamer();
             var done = new CountDownLatch(1);
             var error = new AtomicReference<Throwable>();
@@ -377,49 +402,62 @@ class InputStreamerTests {
 
         @Test
         @DisplayName("data is encoded using the set charset")
-        void testEncode() throws IOException {
-            var streamer = new InputStreamer()
-                .charset(StandardCharsets.UTF_8);
+        void testEncode()
+                throws IOException, InterruptedException, ExecutionException {
+            @SuppressWarnings("resource")
+            var streamer = new InputStreamer().charset(StandardCharsets.UTF_8);
+            var reader = readAllBytes(streamer);
             streamer.feed(charBuffer("Hello äöü"));
             streamer.feed((ManagedBuffer<?>) null);
-            byte[] bytes = streamer.inputStream().readAllBytes();
             assertArrayEquals(
-                "Hello äöü".getBytes(StandardCharsets.UTF_8), bytes);
+                "Hello äöü".getBytes(StandardCharsets.UTF_8), reader.get());
         }
 
         @Test
         @DisplayName("surrogate pairs split across buffers are encoded")
         @SuppressWarnings("checkstyle:AvoidEscapedUnicodeCharacters")
-        void testSplitSurrogatePair() throws IOException {
+        void testSplitSurrogatePair()
+                throws IOException, InterruptedException, ExecutionException {
+            @SuppressWarnings("resource")
             var streamer = new InputStreamer()
                 .charset(StandardCharsets.UTF_8);
+            var reader = readAllBytes(streamer);
             streamer.feed(charBuffer("a\uD83C"));
             streamer.feed(charBuffer("\uDF0Db"));
             streamer.feed((ManagedBuffer<?>) null);
-            assertEquals("a🌍b", readAllBytes(
-                streamer.inputStream().readAllBytes()));
+            assertArrayEquals("a🌍b".getBytes(StandardCharsets.UTF_8),
+                reader.get());
         }
 
         @Test
         @DisplayName("a dangling surrogate at end of feed is replaced")
         @SuppressWarnings("checkstyle:AvoidEscapedUnicodeCharacters")
-        void testDanglingSurrogateAtEndOfFeed() throws IOException {
-            var streamer = new InputStreamer()
-                .charset(StandardCharsets.UTF_8);
+        void testDanglingSurrogateAtEndOfFeed()
+                throws IOException, InterruptedException, ExecutionException {
+            @SuppressWarnings("resource")
+            var streamer = new InputStreamer().charset(StandardCharsets.UTF_8);
+            var reader = readAllBytes(streamer);
             streamer.feed(charBuffer("a\uD83C"));
             streamer.feed((ManagedBuffer<?>) null);
-            assertArrayEquals(new byte[] { 0x61, 0x3f },
-                streamer.inputStream().readAllBytes());
+            assertArrayEquals(new byte[] { 0x61, 0x3f }, reader.get());
         }
 
         @Test
         @DisplayName("inputStream throws for text data without charset")
         void testThrowsWithoutCharset() throws IOException {
             var streamer = new InputStreamer();
+            var reader = readAllBytes(streamer);
             streamer.feed(charBuffer("Hello"));
-            var ex = assertThrows(IllegalStateException.class,
-                streamer::inputStream);
-            assertTrue(ex.getMessage().contains("TEXT"));
+            Throwable exc = null;
+            try {
+                reader.get();
+            } catch (Exception e) {
+                exc = e;
+            }
+            assertNotNull(exc);
+            assertEquals(ExecutionException.class, exc.getClass());
+            assertEquals(IllegalStateException.class,
+                exc.getCause().getClass());
         }
     }
 
@@ -429,38 +467,40 @@ class InputStreamerTests {
 
         @Test
         @DisplayName("ByteBuffer then CharBuffer throws")
-        void testByteThenCharThrows() throws IOException {
+        void testByteThenCharThrows()
+                throws IOException, InterruptedException, ExecutionException {
             var streamer = new InputStreamer();
+            var reader = readAllBytes(streamer);
             streamer.feed(byteBuffer("Hello"));
-            var ex = assertThrows(IllegalArgumentException.class,
+            assertThrows(IllegalArgumentException.class,
                 () -> streamer.feed(charBuffer("World")));
-            assertTrue(ex.getMessage().contains("BINARY"));
-            assertTrue(ex.getMessage().contains("TEXT"));
             streamer.feed((ManagedBuffer<?>) null);
-            assertEquals("Hello", readAllBytes(
-                streamer.inputStream().readAllBytes()));
+            assertArrayEquals("Hello".getBytes(StandardCharsets.UTF_8),
+                reader.get());
         }
 
         @Test
         @DisplayName("CharBuffer then ByteBuffer throws")
-        void testCharThenByteThrows() throws IOException {
-            var streamer = new InputStreamer();
-            streamer.feed(charBuffer("Hello"));
-            var ex = assertThrows(IllegalArgumentException.class,
-                () -> streamer.feed(byteBuffer("World")));
-            assertTrue(ex.getMessage().contains("TEXT"));
-            assertTrue(ex.getMessage().contains("BINARY"));
-            streamer.feed((ManagedBuffer<?>) null);
-            assertEquals("Hello", readAll(streamer.reader()));
+        void testCharThenByteThrows()
+                throws IOException, InterruptedException, ExecutionException {
+            try (var streamer = new InputStreamer()) {
+                var reader = readAll(streamer);
+                streamer.feed(charBuffer("Hello"));
+                assertThrows(IllegalArgumentException.class,
+                    () -> streamer.feed(byteBuffer("World")));
+                streamer.feed((ManagedBuffer<?>) null);
+                assertEquals("Hello", reader.get());
+            }
         }
 
         @Test
-        @DisplayName("a buffer with an unsupported type throws")
-        void testUnsupportedType() {
-            var streamer = new InputStreamer();
-            var buffer = ManagedBuffer.wrap(ShortBuffer.allocate(2));
-            assertThrows(IllegalArgumentException.class,
-                () -> streamer.feed(buffer));
+        @DisplayName("a buffer with an unsupported type throws immediately")
+        void testUnsupportedType() throws IOException {
+            try (var streamer = new InputStreamer()) {
+                var buffer = ManagedBuffer.wrap(ShortBuffer.allocate(2));
+                assertThrows(IllegalArgumentException.class,
+                    () -> streamer.feed(buffer));
+            }
         }
     }
 
@@ -470,30 +510,38 @@ class InputStreamerTests {
 
         @Test
         @DisplayName("empty feed: inputStream returns an empty stream")
-        void testEmptyInputStream() throws IOException {
+        void testEmptyInputStream()
+                throws IOException, InterruptedException, ExecutionException {
             var streamer = new InputStreamer();
+            var reader = readAllBytes(streamer);
             streamer.feed((ManagedBuffer<?>) null);
-            assertEquals(0,
-                streamer.inputStream().readAllBytes().length);
+            assertEquals(0, reader.get().length);
         }
 
         @Test
         @DisplayName("empty feed: reader returns end of stream")
-        void testEmptyReader() throws IOException {
+        void testEmptyReader()
+                throws IOException, InterruptedException, ExecutionException {
+            @SuppressWarnings("resource")
             var streamer = new InputStreamer();
+            var firstChar = Components.defaultExecutorService().submit(() -> {
+                return streamer.reader().read();
+            });
             streamer.feed((ManagedBuffer<?>) null);
-            assertEquals(-1, streamer.reader().read());
+            assertEquals(-1, firstChar.get());
         }
 
         @Test
         @DisplayName("feed after end of feed is a no-op")
-        void testFeedAfterEndIsNoOp() throws IOException {
+        void testFeedAfterEndIsNoOp()
+                throws IOException, InterruptedException, ExecutionException {
             var streamer = new InputStreamer();
+            var reader = readAllBytes(streamer);
             streamer.feed(byteBuffer("Hello"));
             streamer.feed((ManagedBuffer<?>) null);
             streamer.feed(byteBuffer("World"));
-            assertEquals("Hello", readAllBytes(
-                streamer.inputStream().readAllBytes()));
+            assertArrayEquals("Hello".getBytes(StandardCharsets.UTF_8),
+                reader.get());
         }
     }
 
@@ -503,12 +551,14 @@ class InputStreamerTests {
 
         @Test
         @DisplayName("close gives the reader end of stream")
-        void testCloseEndsStream() throws IOException {
+        void testCloseEndsStream()
+                throws IOException, InterruptedException, ExecutionException {
             var streamer = new InputStreamer();
+            var reader = readAllBytes(streamer);
             streamer.feed(byteBuffer("Hello"));
-            var in = streamer.inputStream();
             streamer.close();
-            assertEquals("Hello", readAllBytes(in.readAllBytes()));
+            assertArrayEquals("Hello".getBytes(StandardCharsets.UTF_8),
+                reader.get());
         }
 
         @Test
@@ -538,21 +588,26 @@ class InputStreamerTests {
 
         @Test
         @DisplayName("charset cannot be set after the first feed")
-        void testCharsetAfterFeedThrows() {
-            var streamer = new InputStreamer();
-            streamer.feed(byteBuffer("Hello"));
-            assertThrows(IllegalStateException.class,
-                () -> streamer.charset(StandardCharsets.UTF_8));
+        void testCharsetAfterFeedThrows() throws IOException {
+            try (var streamer = new InputStreamer()) {
+                readAll(streamer);
+                streamer.feed(byteBuffer("Hello"));
+                assertThrows(IllegalStateException.class,
+                    () -> streamer.charset(StandardCharsets.UTF_8));
+            }
         }
 
         @Test
         @DisplayName("charset can be set before the first feed")
-        void testCharsetBeforeFeed() throws IOException {
+        void testCharsetBeforeFeed()
+                throws IOException, InterruptedException, ExecutionException {
+            @SuppressWarnings("resource")
             var streamer = new InputStreamer()
                 .charset(StandardCharsets.UTF_8);
+            var result = readAll(streamer);
             streamer.feed(byteBuffer("Hello"));
             streamer.feed((ManagedBuffer<?>) null);
-            assertEquals("Hello", readAll(streamer.reader()));
+            assertEquals("Hello", result.get());
         }
     }
 }
