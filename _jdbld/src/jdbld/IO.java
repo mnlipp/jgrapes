@@ -35,7 +35,7 @@ public class IO extends AbstractProject implements JavaLibraryProject {
         dependency(Expose, project(Util.class));
         dependency(Expose, new MvnRepoLookup()
             .addRepositories(get(LookupRepositories))
-            .resolve("com.fasterxml.jackson.core:jackson-databind:[2.13,3)"));
+            .resolve("com.fasterxml.jackson.core:jackson-databind:[2.23,3)"));
     }
 
     public static class IOTest extends AbstractProject
