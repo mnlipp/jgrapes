@@ -580,6 +580,32 @@ class InputStreamerTests {
             assertEquals(0,
                 streamer.inputStream().readAllBytes().length);
         }
+
+        @Test
+        @DisplayName("close unblocks a feed waiting for a consumer")
+        void testCloseUnblocksWaitingFeed() throws Exception {
+            var streamer = new InputStreamer();
+            var done = new CountDownLatch(1);
+            var error = new AtomicReference<Throwable>();
+            var thread = new Thread(() -> {
+                try {
+                    // No consumer calls inputStream() or reader(),
+                    // so feed blocks until the streamer is closed.
+                    streamer.feed(byteBuffer("Hello"));
+                } catch (Throwable e) {
+                    error.set(e);
+                } finally {
+                    done.countDown();
+                }
+            });
+            thread.start();
+            // Give the feed thread time to enter the wait loop.
+            Thread.sleep(200);
+            streamer.close();
+            assertTrue(done.await(2, TimeUnit.SECONDS),
+                "feed should be unblocked by close()");
+            assertNull(error.get());
+        }
     }
 
     @Nested

@@ -58,22 +58,20 @@ import java.util.Objects;
  * charset has been set via {@link #charset(Charset)} before the first
  * feed, both accessors are available regardless of the fed buffer
  * type: binary data is decoded using the charset, and character text
- * is encoded using the charset.
- *
- * Both accessors, as well as {@link #inputType()}, block until the
- * first buffer has been fed, because only then it is known which type
- * of output is supported.
+ * is encoded using the charset. Only one of the two accessors may be
+ * used; a subsequent call to the other throws an
+ * {@link IllegalStateException}.
  *
  * This class is intended to be used as a pipe between two threads. One
  * thread feeds the data (usually obtained from
  * {@link org.jgrapes.io.events.Input} events), the other thread reads
  * from the returned {@code InputStream} or {@code Reader}. Feeding
- * blocks while the pipe's internal buffer is full, which limits the
- * amount of data that can be provided ahead of its consumption.
+ * blocks until a consumer has called {@link #inputStream()}
+ * or {@link #reader()} or while the pipe's internal buffer is full.
  *
- * Note that {@link #inputStream()} and {@link #reader()} provide
- * views on the same data. If both are available (see above), do not
- * read from both at the same time.
+ * Reading, as well as {@link #inputType()}, blocks until the
+ * first buffer has been fed, because only then it is known which type
+ * of output is supported.
  */
 @SuppressWarnings("PMD.AvoidSynchronizedStatement")
 public class InputStreamer implements InputConsumer, Closeable {
@@ -129,13 +127,14 @@ public class InputStreamer implements InputConsumer, Closeable {
     }
 
     /**
-     * Feed data to the streamer. The call blocks while the pipe's
-     * internal buffer is full. The buffer passed as argument is
-     * locked (see {@link ManagedBuffer#lockBuffer()}) until its
-     * content has been copied to the pipe.
+     * Feed data to the streamer. The first invocation with a non-`null`
+     * buffer determines the type of the input data (see {@link #inputType()}).
      *
-     * The first invocation with a non-`null` buffer determines the
-     * type of the input data (see {@link #inputType()}).
+     * A call blocks while neither {@link #inputStream()} nor
+     * {@link #reader()} have been called or while the pipe's internal
+     * buffer is full. The buffer passed as argument is locked (see
+     * {@link ManagedBuffer#lockBuffer()}) until its content has been
+     * copied to the pipe.
      *
      * Calling this method with `null` indicates the end of the feed.
      * After any data still available has been consumed, further reads
@@ -172,7 +171,8 @@ public class InputStreamer implements InputConsumer, Closeable {
                 if (closed) {
                     // Has been closed while waiting, happens if no pipes
                     // can be created (provided and requested mismatch
-                    // and no charset).
+                    // and no charset) or when closed before inputStream()
+                    // or reader().
                     return;
                 }
                 if (buffer == null) {
@@ -203,10 +203,6 @@ public class InputStreamer implements InputConsumer, Closeable {
             if (closed) {
                 return;
             }
-            if (inputType == InputType.PENDING) {
-                inputType = InputType.UNDEFINED;
-                lock.notifyAll();
-            }
             if (byteOutput != null) {
                 byteOutput.close();
             }
@@ -214,6 +210,13 @@ public class InputStreamer implements InputConsumer, Closeable {
                 charWriter.close();
             }
             closed = true;
+
+            // In case we close before inputStream() or reader(),
+            // a pending feed() must be notified and be able to continue.
+            if (inputType == InputType.PENDING) {
+                inputType = InputType.UNDEFINED;
+            }
+            lock.notifyAll();
         }
     }
 
@@ -296,18 +299,23 @@ public class InputStreamer implements InputConsumer, Closeable {
         }
     }
 
-    private void writeBytes(ByteBuffer buffer) throws IOException {
+    private void writeBytes(ByteBuffer buffer) {
         int remaining = buffer.remaining();
         if (remaining == 0) {
             return;
         }
-        if (buffer.hasArray()) {
-            byteOutput.write(buffer.array(),
-                buffer.arrayOffset() + buffer.position(), remaining);
-        } else {
-            byte[] bytes = new byte[remaining];
-            buffer.get(bytes);
-            byteOutput.write(bytes, 0, remaining);
+        try {
+            if (buffer.hasArray()) {
+                byteOutput.write(buffer.array(),
+                    buffer.arrayOffset() + buffer.position(), remaining);
+            } else {
+                byte[] bytes = new byte[remaining];
+                buffer.get(bytes);
+                byteOutput.write(bytes, 0, remaining);
+            }
+        } catch (IOException e) { // NOPMD
+            // This can only happen if pipes have been closed (by the
+            // consumer). In this case it is okay to discard the data.
         }
     }
 
@@ -321,7 +329,8 @@ public class InputStreamer implements InputConsumer, Closeable {
      * @return the input stream
      * @throws IOException if the wait is interrupted
      * @throws IllegalStateException if the provided data is character
-     * text and no charset has been set
+     * text and no charset has been set, or if {@link #reader()} has
+     * been called already
      */
     public InputStream inputStream() throws IOException {
         synchronized (lock) {
@@ -374,7 +383,8 @@ public class InputStreamer implements InputConsumer, Closeable {
      * @return the reader
      * @throws IOException if the wait is interrupted
      * @throws IllegalStateException if the provided data is binary and
-     * no charset has been set
+     * no charset has been set, or if {@link #inputStream()} has been
+     * called already
      */
     public Reader reader() throws IOException {
         synchronized (lock) {
