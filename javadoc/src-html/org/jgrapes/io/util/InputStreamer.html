@@ -32,12 +32,12 @@
 <span class="source-line-no">018</span><span id="line-18"></span>
 <span class="source-line-no">019</span><span id="line-19">package org.jgrapes.io.util;</span>
 <span class="source-line-no">020</span><span id="line-20"></span>
-<span class="source-line-no">021</span><span id="line-21">import java.io.ByteArrayInputStream;</span>
-<span class="source-line-no">022</span><span id="line-22">import java.io.CharArrayReader;</span>
-<span class="source-line-no">023</span><span id="line-23">import java.io.IOException;</span>
-<span class="source-line-no">024</span><span id="line-24">import java.io.InputStream;</span>
-<span class="source-line-no">025</span><span id="line-25">import java.io.InputStreamReader;</span>
-<span class="source-line-no">026</span><span id="line-26">import java.io.InterruptedIOException;</span>
+<span class="source-line-no">021</span><span id="line-21">import java.io.Closeable;</span>
+<span class="source-line-no">022</span><span id="line-22">import java.io.IOException;</span>
+<span class="source-line-no">023</span><span id="line-23">import java.io.InputStream;</span>
+<span class="source-line-no">024</span><span id="line-24">import java.io.InputStreamReader;</span>
+<span class="source-line-no">025</span><span id="line-25">import java.io.InterruptedIOException;</span>
+<span class="source-line-no">026</span><span id="line-26">import java.io.OutputStream;</span>
 <span class="source-line-no">027</span><span id="line-27">import java.io.OutputStreamWriter;</span>
 <span class="source-line-no">028</span><span id="line-28">import java.io.PipedInputStream;</span>
 <span class="source-line-no">029</span><span id="line-29">import java.io.PipedOutputStream;</span>
@@ -72,31 +72,31 @@
 <span class="source-line-no">058</span><span id="line-58"> * charset has been set via {@link #charset(Charset)} before the first</span>
 <span class="source-line-no">059</span><span id="line-59"> * feed, both accessors are available regardless of the fed buffer</span>
 <span class="source-line-no">060</span><span id="line-60"> * type: binary data is decoded using the charset, and character text</span>
-<span class="source-line-no">061</span><span id="line-61"> * is encoded using the charset.</span>
-<span class="source-line-no">062</span><span id="line-62"> *</span>
-<span class="source-line-no">063</span><span id="line-63"> * Both accessors, as well as {@link #inputType()}, block until the</span>
-<span class="source-line-no">064</span><span id="line-64"> * first buffer has been fed, because only then it is known which type</span>
-<span class="source-line-no">065</span><span id="line-65"> * of output is supported.</span>
-<span class="source-line-no">066</span><span id="line-66"> *</span>
-<span class="source-line-no">067</span><span id="line-67"> * This class is intended to be used as a pipe between two threads. One</span>
-<span class="source-line-no">068</span><span id="line-68"> * thread feeds the data (usually obtained from</span>
-<span class="source-line-no">069</span><span id="line-69"> * {@link org.jgrapes.io.events.Input} events), the other thread reads</span>
-<span class="source-line-no">070</span><span id="line-70"> * from the returned {@code InputStream} or {@code Reader}. Feeding</span>
-<span class="source-line-no">071</span><span id="line-71"> * blocks while the pipe's internal buffer is full, which limits the</span>
-<span class="source-line-no">072</span><span id="line-72"> * amount of data that can be provided ahead of its consumption.</span>
-<span class="source-line-no">073</span><span id="line-73"> *</span>
-<span class="source-line-no">074</span><span id="line-74"> * Note that {@link #inputStream()} and {@link #reader()} provide</span>
-<span class="source-line-no">075</span><span id="line-75"> * views on the same data. If both are available (see above), do not</span>
-<span class="source-line-no">076</span><span id="line-76"> * read from both at the same time.</span>
-<span class="source-line-no">077</span><span id="line-77"> */</span>
-<span class="source-line-no">078</span><span id="line-78">@SuppressWarnings("PMD.AvoidSynchronizedStatement")</span>
-<span class="source-line-no">079</span><span id="line-79">public class InputStreamer implements InputConsumer {</span>
-<span class="source-line-no">080</span><span id="line-80"></span>
-<span class="source-line-no">081</span><span id="line-81">    /**</span>
-<span class="source-line-no">082</span><span id="line-82">     * The detected input type.</span>
-<span class="source-line-no">083</span><span id="line-83">     */</span>
-<span class="source-line-no">084</span><span id="line-84">    public enum InputType {</span>
-<span class="source-line-no">085</span><span id="line-85">        /** No data has been fed yet. */</span>
+<span class="source-line-no">061</span><span id="line-61"> * is encoded using the charset. Only one of the two accessors may be</span>
+<span class="source-line-no">062</span><span id="line-62"> * used; a subsequent call to the other throws an</span>
+<span class="source-line-no">063</span><span id="line-63"> * {@link IllegalStateException}.</span>
+<span class="source-line-no">064</span><span id="line-64"> *</span>
+<span class="source-line-no">065</span><span id="line-65"> * This class is intended to be used as a pipe between two threads. One</span>
+<span class="source-line-no">066</span><span id="line-66"> * thread feeds the data (usually obtained from</span>
+<span class="source-line-no">067</span><span id="line-67"> * {@link org.jgrapes.io.events.Input} events), the other thread reads</span>
+<span class="source-line-no">068</span><span id="line-68"> * from the returned {@code InputStream} or {@code Reader}. Feeding</span>
+<span class="source-line-no">069</span><span id="line-69"> * blocks until a consumer has called {@link #inputStream()}</span>
+<span class="source-line-no">070</span><span id="line-70"> * or {@link #reader()} or while the pipe's internal buffer is full.</span>
+<span class="source-line-no">071</span><span id="line-71"> *</span>
+<span class="source-line-no">072</span><span id="line-72"> * Reading, as well as {@link #inputType()}, blocks until the</span>
+<span class="source-line-no">073</span><span id="line-73"> * first buffer has been fed, because only then it is known which type</span>
+<span class="source-line-no">074</span><span id="line-74"> * of output is supported.</span>
+<span class="source-line-no">075</span><span id="line-75"> */</span>
+<span class="source-line-no">076</span><span id="line-76">@SuppressWarnings("PMD.AvoidSynchronizedStatement")</span>
+<span class="source-line-no">077</span><span id="line-77">public class InputStreamer implements InputConsumer, Closeable {</span>
+<span class="source-line-no">078</span><span id="line-78"></span>
+<span class="source-line-no">079</span><span id="line-79">    /**</span>
+<span class="source-line-no">080</span><span id="line-80">     * The detected input type.</span>
+<span class="source-line-no">081</span><span id="line-81">     */</span>
+<span class="source-line-no">082</span><span id="line-82">    public enum InputType {</span>
+<span class="source-line-no">083</span><span id="line-83">        /** No data has been fed yet. */</span>
+<span class="source-line-no">084</span><span id="line-84">        PENDING,</span>
+<span class="source-line-no">085</span><span id="line-85">        /** The first feed was `null`, so no type could be determined. */</span>
 <span class="source-line-no">086</span><span id="line-86">        UNDEFINED,</span>
 <span class="source-line-no">087</span><span id="line-87">        /** The provided data is binary. */</span>
 <span class="source-line-no">088</span><span id="line-88">        BINARY,</span>
@@ -105,313 +105,343 @@
 <span class="source-line-no">091</span><span id="line-91">    }</span>
 <span class="source-line-no">092</span><span id="line-92"></span>
 <span class="source-line-no">093</span><span id="line-93">    private final Object lock = new Object();</span>
-<span class="source-line-no">094</span><span id="line-94">    private InputType inputType = InputType.UNDEFINED;</span>
-<span class="source-line-no">095</span><span id="line-95">    private boolean endOfFeed;</span>
-<span class="source-line-no">096</span><span id="line-96">    private boolean closed;</span>
-<span class="source-line-no">097</span><span id="line-97">    private Charset charset;</span>
-<span class="source-line-no">098</span><span id="line-98">    private boolean writeSidesClosed;</span>
-<span class="source-line-no">099</span><span id="line-99">    private PipedOutputStream byteWriter;</span>
-<span class="source-line-no">100</span><span id="line-100">    private PipedInputStream byteReader;</span>
-<span class="source-line-no">101</span><span id="line-101">    private Writer charWriter;</span>
-<span class="source-line-no">102</span><span id="line-102">    private PipedReader charReader;</span>
-<span class="source-line-no">103</span><span id="line-103">    private InputStream providedStream;</span>
-<span class="source-line-no">104</span><span id="line-104">    private Reader providedReader;</span>
-<span class="source-line-no">105</span><span id="line-105"></span>
-<span class="source-line-no">106</span><span id="line-106">    /**</span>
-<span class="source-line-no">107</span><span id="line-107">     * Instantiates a new input streamer.</span>
-<span class="source-line-no">108</span><span id="line-108">     */</span>
-<span class="source-line-no">109</span><span id="line-109">    public InputStreamer() {</span>
-<span class="source-line-no">110</span><span id="line-110">        // Make javadoc happy.</span>
-<span class="source-line-no">111</span><span id="line-111">    }</span>
-<span class="source-line-no">112</span><span id="line-112"></span>
-<span class="source-line-no">113</span><span id="line-113">    /**</span>
-<span class="source-line-no">114</span><span id="line-114">     * Sets the charset used for transcoding the provided data (see</span>
-<span class="source-line-no">115</span><span id="line-115">     * the class documentation). Must be invoked before the first</span>
-<span class="source-line-no">116</span><span id="line-116">     * invocation of {@link #feed(ManagedBuffer)}.</span>
-<span class="source-line-no">117</span><span id="line-117">     *</span>
-<span class="source-line-no">118</span><span id="line-118">     * @param charset the charset</span>
-<span class="source-line-no">119</span><span id="line-119">     * @return the input streamer for easy chaining</span>
-<span class="source-line-no">120</span><span id="line-120">     * @throws IllegalStateException if a buffer has been fed already</span>
-<span class="source-line-no">121</span><span id="line-121">     */</span>
-<span class="source-line-no">122</span><span id="line-122">    public InputStreamer charset(Charset charset) {</span>
-<span class="source-line-no">123</span><span id="line-123">        synchronized (lock) {</span>
-<span class="source-line-no">124</span><span id="line-124">            if (inputType != InputType.UNDEFINED) {</span>
-<span class="source-line-no">125</span><span id="line-125">                throw new IllegalStateException(</span>
-<span class="source-line-no">126</span><span id="line-126">                    "Charset cannot be set after data has been fed.");</span>
-<span class="source-line-no">127</span><span id="line-127">            }</span>
-<span class="source-line-no">128</span><span id="line-128">            this.charset = Objects.requireNonNull(charset);</span>
-<span class="source-line-no">129</span><span id="line-129">            return this;</span>
-<span class="source-line-no">130</span><span id="line-130">        }</span>
-<span class="source-line-no">131</span><span id="line-131">    }</span>
-<span class="source-line-no">132</span><span id="line-132"></span>
-<span class="source-line-no">133</span><span id="line-133">    /**</span>
-<span class="source-line-no">134</span><span id="line-134">     * Feed data to the streamer. The call blocks while the pipe's</span>
-<span class="source-line-no">135</span><span id="line-135">     * internal buffer is full. The buffer passed as argument is</span>
-<span class="source-line-no">136</span><span id="line-136">     * locked (see {@link ManagedBuffer#lockBuffer()}) until its</span>
-<span class="source-line-no">137</span><span id="line-137">     * content has been copied to the pipe.</span>
+<span class="source-line-no">094</span><span id="line-94">    private InputType inputType = InputType.PENDING;</span>
+<span class="source-line-no">095</span><span id="line-95">    private boolean closed;</span>
+<span class="source-line-no">096</span><span id="line-96">    private Charset charset;</span>
+<span class="source-line-no">097</span><span id="line-97">    private OutputStream byteOutput;</span>
+<span class="source-line-no">098</span><span id="line-98">    private InputStream byteInput;</span>
+<span class="source-line-no">099</span><span id="line-99">    private Writer charWriter;</span>
+<span class="source-line-no">100</span><span id="line-100">    private Reader charReader;</span>
+<span class="source-line-no">101</span><span id="line-101"></span>
+<span class="source-line-no">102</span><span id="line-102">    /**</span>
+<span class="source-line-no">103</span><span id="line-103">     * Instantiates a new input streamer.</span>
+<span class="source-line-no">104</span><span id="line-104">     */</span>
+<span class="source-line-no">105</span><span id="line-105">    public InputStreamer() {</span>
+<span class="source-line-no">106</span><span id="line-106">        // Make javadoc happy.</span>
+<span class="source-line-no">107</span><span id="line-107">    }</span>
+<span class="source-line-no">108</span><span id="line-108"></span>
+<span class="source-line-no">109</span><span id="line-109">    /**</span>
+<span class="source-line-no">110</span><span id="line-110">     * Sets the charset used for transcoding the provided data (see</span>
+<span class="source-line-no">111</span><span id="line-111">     * the class documentation). Must be invoked before the first</span>
+<span class="source-line-no">112</span><span id="line-112">     * invocation of {@link #feed(ManagedBuffer)}.</span>
+<span class="source-line-no">113</span><span id="line-113">     *</span>
+<span class="source-line-no">114</span><span id="line-114">     * @param charset the charset</span>
+<span class="source-line-no">115</span><span id="line-115">     * @return the input streamer for easy chaining</span>
+<span class="source-line-no">116</span><span id="line-116">     * @throws IllegalStateException if a buffer has been fed already</span>
+<span class="source-line-no">117</span><span id="line-117">     */</span>
+<span class="source-line-no">118</span><span id="line-118">    public InputStreamer charset(Charset charset) {</span>
+<span class="source-line-no">119</span><span id="line-119">        synchronized (lock) {</span>
+<span class="source-line-no">120</span><span id="line-120">            if (inputType != InputType.PENDING) {</span>
+<span class="source-line-no">121</span><span id="line-121">                throw new IllegalStateException(</span>
+<span class="source-line-no">122</span><span id="line-122">                    "Charset cannot be set after data has been fed.");</span>
+<span class="source-line-no">123</span><span id="line-123">            }</span>
+<span class="source-line-no">124</span><span id="line-124">            this.charset = Objects.requireNonNull(charset);</span>
+<span class="source-line-no">125</span><span id="line-125">            return this;</span>
+<span class="source-line-no">126</span><span id="line-126">        }</span>
+<span class="source-line-no">127</span><span id="line-127">    }</span>
+<span class="source-line-no">128</span><span id="line-128"></span>
+<span class="source-line-no">129</span><span id="line-129">    /**</span>
+<span class="source-line-no">130</span><span id="line-130">     * Feed data to the streamer. The first invocation with a non-`null`</span>
+<span class="source-line-no">131</span><span id="line-131">     * buffer determines the type of the input data (see {@link #inputType()}).</span>
+<span class="source-line-no">132</span><span id="line-132">     *</span>
+<span class="source-line-no">133</span><span id="line-133">     * A call blocks while neither {@link #inputStream()} nor</span>
+<span class="source-line-no">134</span><span id="line-134">     * {@link #reader()} have been called or while the pipe's internal</span>
+<span class="source-line-no">135</span><span id="line-135">     * buffer is full. The buffer passed as argument is locked (see</span>
+<span class="source-line-no">136</span><span id="line-136">     * {@link ManagedBuffer#lockBuffer()}) until its content has been</span>
+<span class="source-line-no">137</span><span id="line-137">     * copied to the pipe.</span>
 <span class="source-line-no">138</span><span id="line-138">     *</span>
-<span class="source-line-no">139</span><span id="line-139">     * The first invocation with a non-`null` buffer determines the</span>
-<span class="source-line-no">140</span><span id="line-140">     * type of the input data (see {@link #inputType()}).</span>
-<span class="source-line-no">141</span><span id="line-141">     *</span>
-<span class="source-line-no">142</span><span id="line-142">     * Calling this method with `null` indicates the end of the feed.</span>
-<span class="source-line-no">143</span><span id="line-143">     * After any data still available has been consumed, further reads</span>
-<span class="source-line-no">144</span><span id="line-144">     * from the returned {@code InputStream} or {@code Reader} return</span>
-<span class="source-line-no">145</span><span id="line-145">     * end of stream.</span>
-<span class="source-line-no">146</span><span id="line-146">     *</span>
-<span class="source-line-no">147</span><span id="line-147">     * @param buffer the buffer</span>
-<span class="source-line-no">148</span><span id="line-148">     */</span>
-<span class="source-line-no">149</span><span id="line-149">    @Override</span>
-<span class="source-line-no">150</span><span id="line-150">    public &lt;W extends Buffer&gt; void feed(ManagedBuffer&lt;W&gt; buffer) {</span>
-<span class="source-line-no">151</span><span id="line-151">        synchronized (lock) {</span>
-<span class="source-line-no">152</span><span id="line-152">            if (buffer == null) {</span>
-<span class="source-line-no">153</span><span id="line-153">                endFeed();</span>
-<span class="source-line-no">154</span><span id="line-154">                return;</span>
-<span class="source-line-no">155</span><span id="line-155">            }</span>
-<span class="source-line-no">156</span><span id="line-156">            if (closed || endOfFeed) {</span>
-<span class="source-line-no">157</span><span id="line-157">                return;</span>
-<span class="source-line-no">158</span><span id="line-158">            }</span>
-<span class="source-line-no">159</span><span id="line-159">            InputType incoming;</span>
-<span class="source-line-no">160</span><span id="line-160">            Buffer backing = buffer.backingBuffer();</span>
-<span class="source-line-no">161</span><span id="line-161">            if (backing instanceof ByteBuffer) {</span>
-<span class="source-line-no">162</span><span id="line-162">                incoming = InputType.BINARY;</span>
-<span class="source-line-no">163</span><span id="line-163">            } else if (backing instanceof CharBuffer) {</span>
-<span class="source-line-no">164</span><span id="line-164">                incoming = InputType.TEXT;</span>
-<span class="source-line-no">165</span><span id="line-165">            } else {</span>
-<span class="source-line-no">166</span><span id="line-166">                throw new IllegalArgumentException("Unsupported buffer type: "</span>
-<span class="source-line-no">167</span><span id="line-167">                    + backing.getClass().getName());</span>
-<span class="source-line-no">168</span><span id="line-168">            }</span>
-<span class="source-line-no">169</span><span id="line-169"></span>
-<span class="source-line-no">170</span><span id="line-170">            if (inputType != InputType.UNDEFINED &amp;&amp; inputType != incoming) {</span>
-<span class="source-line-no">171</span><span id="line-171">                throw new IllegalArgumentException(</span>
-<span class="source-line-no">172</span><span id="line-172">                    "Buffer type mismatch: already providing "</span>
-<span class="source-line-no">173</span><span id="line-173">                        + inputType + " data, got " + incoming);</span>
-<span class="source-line-no">174</span><span id="line-174">            }</span>
-<span class="source-line-no">175</span><span id="line-175">            try {</span>
-<span class="source-line-no">176</span><span id="line-176">                buffer.lockBuffer();</span>
-<span class="source-line-no">177</span><span id="line-177">                if (inputType == InputType.UNDEFINED) {</span>
-<span class="source-line-no">178</span><span id="line-178">                    inputType = incoming;</span>
-<span class="source-line-no">179</span><span id="line-179">                    createPipes();</span>
-<span class="source-line-no">180</span><span id="line-180">                    lock.notifyAll();</span>
+<span class="source-line-no">139</span><span id="line-139">     * Calling this method with `null` indicates the end of the feed.</span>
+<span class="source-line-no">140</span><span id="line-140">     * After any data still available has been consumed, further reads</span>
+<span class="source-line-no">141</span><span id="line-141">     * from the returned {@code InputStream} or {@code Reader} return</span>
+<span class="source-line-no">142</span><span id="line-142">     * end of stream.</span>
+<span class="source-line-no">143</span><span id="line-143">     *</span>
+<span class="source-line-no">144</span><span id="line-144">     * @param buffer the buffer</span>
+<span class="source-line-no">145</span><span id="line-145">     */</span>
+<span class="source-line-no">146</span><span id="line-146">    @Override</span>
+<span class="source-line-no">147</span><span id="line-147">    public &lt;W extends Buffer&gt; void feed(ManagedBuffer&lt;W&gt; buffer) {</span>
+<span class="source-line-no">148</span><span id="line-148">        synchronized (lock) {</span>
+<span class="source-line-no">149</span><span id="line-149">            try {</span>
+<span class="source-line-no">150</span><span id="line-150">                if (closed) {</span>
+<span class="source-line-no">151</span><span id="line-151">                    return;</span>
+<span class="source-line-no">152</span><span id="line-152">                }</span>
+<span class="source-line-no">153</span><span id="line-153">                if (inputType == InputType.PENDING) {</span>
+<span class="source-line-no">154</span><span id="line-154">                    inputType = inputType(buffer);</span>
+<span class="source-line-no">155</span><span id="line-155">                    // Consumers may be waiting for type information</span>
+<span class="source-line-no">156</span><span id="line-156">                    lock.notifyAll();</span>
+<span class="source-line-no">157</span><span id="line-157">                }</span>
+<span class="source-line-no">158</span><span id="line-158">                if (buffer != null &amp;&amp; inputType(buffer) != inputType) {</span>
+<span class="source-line-no">159</span><span id="line-159">                    throw new IllegalArgumentException(</span>
+<span class="source-line-no">160</span><span id="line-160">                        "Buffer type may not change");</span>
+<span class="source-line-no">161</span><span id="line-161"></span>
+<span class="source-line-no">162</span><span id="line-162">                }</span>
+<span class="source-line-no">163</span><span id="line-163"></span>
+<span class="source-line-no">164</span><span id="line-164">                // We need pipes to be able to continue. Check for</span>
+<span class="source-line-no">165</span><span id="line-165">                // consumer ends, because for initial null-feed, only</span>
+<span class="source-line-no">166</span><span id="line-166">                // these are created.</span>
+<span class="source-line-no">167</span><span id="line-167">                while (byteInput == null &amp;&amp; charReader == null</span>
+<span class="source-line-no">168</span><span id="line-168">                    &amp;&amp; !closed) {</span>
+<span class="source-line-no">169</span><span id="line-169">                    waitOnLock();</span>
+<span class="source-line-no">170</span><span id="line-170">                }</span>
+<span class="source-line-no">171</span><span id="line-171">                if (closed) {</span>
+<span class="source-line-no">172</span><span id="line-172">                    // Has been closed while waiting, happens if no pipes</span>
+<span class="source-line-no">173</span><span id="line-173">                    // can be created (provided and requested mismatch</span>
+<span class="source-line-no">174</span><span id="line-174">                    // and no charset) or when closed before inputStream()</span>
+<span class="source-line-no">175</span><span id="line-175">                    // or reader().</span>
+<span class="source-line-no">176</span><span id="line-176">                    return;</span>
+<span class="source-line-no">177</span><span id="line-177">                }</span>
+<span class="source-line-no">178</span><span id="line-178">                if (buffer == null) {</span>
+<span class="source-line-no">179</span><span id="line-179">                    close();</span>
+<span class="source-line-no">180</span><span id="line-180">                    return;</span>
 <span class="source-line-no">181</span><span id="line-181">                }</span>
-<span class="source-line-no">182</span><span id="line-182">                writeToPipe(buffer);</span>
-<span class="source-line-no">183</span><span id="line-183">            } catch (IOException e) {</span>
-<span class="source-line-no">184</span><span id="line-184">                endFeed();</span>
+<span class="source-line-no">182</span><span id="line-182">                buffer.lockBuffer();</span>
+<span class="source-line-no">183</span><span id="line-183">                writeToPipe(buffer);</span>
+<span class="source-line-no">184</span><span id="line-184">            } catch (IOException e) {</span>
 <span class="source-line-no">185</span><span id="line-185">                throw new UncheckedIOException(e);</span>
 <span class="source-line-no">186</span><span id="line-186">            } finally {</span>
-<span class="source-line-no">187</span><span id="line-187">                buffer.unlockBuffer();</span>
-<span class="source-line-no">188</span><span id="line-188">            }</span>
-<span class="source-line-no">189</span><span id="line-189">        }</span>
-<span class="source-line-no">190</span><span id="line-190">    }</span>
-<span class="source-line-no">191</span><span id="line-191"></span>
-<span class="source-line-no">192</span><span id="line-192">    /**</span>
-<span class="source-line-no">193</span><span id="line-193">     * Return the provided data as an {@link InputStream}.</span>
-<span class="source-line-no">194</span><span id="line-194">     *</span>
-<span class="source-line-no">195</span><span id="line-195">     * This method blocks until the first buffer has been fed, because</span>
-<span class="source-line-no">196</span><span id="line-196">     * only then it is known whether the provided data can be accessed</span>
-<span class="source-line-no">197</span><span id="line-197">     * as {@code InputStream} at all.</span>
-<span class="source-line-no">198</span><span id="line-198">     *</span>
-<span class="source-line-no">199</span><span id="line-199">     * @return the input stream</span>
-<span class="source-line-no">200</span><span id="line-200">     * @throws IOException if the wait is interrupted</span>
-<span class="source-line-no">201</span><span id="line-201">     * @throws IllegalStateException if the provided data is character</span>
-<span class="source-line-no">202</span><span id="line-202">     * text and no charset has been set</span>
-<span class="source-line-no">203</span><span id="line-203">     */</span>
-<span class="source-line-no">204</span><span id="line-204">    public InputStream inputStream() throws IOException {</span>
-<span class="source-line-no">205</span><span id="line-205">        synchronized (lock) {</span>
-<span class="source-line-no">206</span><span id="line-206">            while (byteReader == null &amp;&amp; charWriter == null</span>
-<span class="source-line-no">207</span><span id="line-207">                &amp;&amp; !endOfFeed &amp;&amp; !closed) {</span>
-<span class="source-line-no">208</span><span id="line-208">                waitOnLock();</span>
-<span class="source-line-no">209</span><span id="line-209">            }</span>
-<span class="source-line-no">210</span><span id="line-210">            if (providedStream != null) {</span>
-<span class="source-line-no">211</span><span id="line-211">                return providedStream;</span>
-<span class="source-line-no">212</span><span id="line-212">            }</span>
-<span class="source-line-no">213</span><span id="line-213">            if (byteReader != null) {</span>
-<span class="source-line-no">214</span><span id="line-214">                providedStream = byteReader;</span>
-<span class="source-line-no">215</span><span id="line-215">                return byteReader;</span>
-<span class="source-line-no">216</span><span id="line-216">            }</span>
-<span class="source-line-no">217</span><span id="line-217">            if (charWriter != null) {</span>
-<span class="source-line-no">218</span><span id="line-218">                throw new IllegalStateException(</span>
-<span class="source-line-no">219</span><span id="line-219">                    "No binary data provided, type is " + inputType);</span>
-<span class="source-line-no">220</span><span id="line-220">            }</span>
-<span class="source-line-no">221</span><span id="line-221">            // The feed ended before any data was provided.</span>
-<span class="source-line-no">222</span><span id="line-222">            providedStream = new ByteArrayInputStream(new byte[0]);</span>
-<span class="source-line-no">223</span><span id="line-223">            return providedStream;</span>
-<span class="source-line-no">224</span><span id="line-224">        }</span>
-<span class="source-line-no">225</span><span id="line-225">    }</span>
-<span class="source-line-no">226</span><span id="line-226"></span>
-<span class="source-line-no">227</span><span id="line-227">    /**</span>
-<span class="source-line-no">228</span><span id="line-228">     * Return the provided data as a {@link Reader}.</span>
-<span class="source-line-no">229</span><span id="line-229">     *</span>
-<span class="source-line-no">230</span><span id="line-230">     * This method blocks until the first buffer has been fed, because</span>
-<span class="source-line-no">231</span><span id="line-231">     * only then it is known whether the provided data can be accessed</span>
-<span class="source-line-no">232</span><span id="line-232">     * as {@code Reader} at all.</span>
-<span class="source-line-no">233</span><span id="line-233">     *</span>
-<span class="source-line-no">234</span><span id="line-234">     * @return the reader</span>
-<span class="source-line-no">235</span><span id="line-235">     * @throws IOException if the wait is interrupted</span>
-<span class="source-line-no">236</span><span id="line-236">     * @throws IllegalStateException if the provided data is binary and</span>
-<span class="source-line-no">237</span><span id="line-237">     * no charset has been set</span>
-<span class="source-line-no">238</span><span id="line-238">     */</span>
-<span class="source-line-no">239</span><span id="line-239">    public Reader reader() throws IOException {</span>
-<span class="source-line-no">240</span><span id="line-240">        synchronized (lock) {</span>
-<span class="source-line-no">241</span><span id="line-241">            while (byteReader == null &amp;&amp; charWriter == null</span>
-<span class="source-line-no">242</span><span id="line-242">                &amp;&amp; !endOfFeed &amp;&amp; !closed) {</span>
-<span class="source-line-no">243</span><span id="line-243">                waitOnLock();</span>
-<span class="source-line-no">244</span><span id="line-244">            }</span>
-<span class="source-line-no">245</span><span id="line-245">            if (providedReader != null) {</span>
-<span class="source-line-no">246</span><span id="line-246">                return providedReader;</span>
-<span class="source-line-no">247</span><span id="line-247">            }</span>
-<span class="source-line-no">248</span><span id="line-248">            if (charWriter instanceof PipedWriter) {</span>
-<span class="source-line-no">249</span><span id="line-249">                providedReader = charReader;</span>
-<span class="source-line-no">250</span><span id="line-250">                return charReader;</span>
-<span class="source-line-no">251</span><span id="line-251">            }</span>
-<span class="source-line-no">252</span><span id="line-252">            if (byteReader != null) {</span>
-<span class="source-line-no">253</span><span id="line-253">                if (charset == null) {</span>
-<span class="source-line-no">254</span><span id="line-254">                    throw new IllegalStateException(</span>
-<span class="source-line-no">255</span><span id="line-255">                        "No charset set for decoding, type is " + inputType);</span>
-<span class="source-line-no">256</span><span id="line-256">                }</span>
-<span class="source-line-no">257</span><span id="line-257">                providedReader</span>
-<span class="source-line-no">258</span><span id="line-258">                    = new InputStreamReader(byteReader, charset);</span>
-<span class="source-line-no">259</span><span id="line-259">                return providedReader;</span>
-<span class="source-line-no">260</span><span id="line-260">            }</span>
-<span class="source-line-no">261</span><span id="line-261">            // The feed ended before any data was provided.</span>
-<span class="source-line-no">262</span><span id="line-262">            providedReader = new CharArrayReader(new char[0]);</span>
-<span class="source-line-no">263</span><span id="line-263">            return providedReader;</span>
-<span class="source-line-no">264</span><span id="line-264">        }</span>
-<span class="source-line-no">265</span><span id="line-265">    }</span>
-<span class="source-line-no">266</span><span id="line-266"></span>
-<span class="source-line-no">267</span><span id="line-267">    /**</span>
-<span class="source-line-no">268</span><span id="line-268">     * Return the type of the data fed to this streamer, or</span>
-<span class="source-line-no">269</span><span id="line-269">     * {@link InputType#UNDEFINED} if the feed has</span>
-<span class="source-line-no">270</span><span id="line-270">     * ended before any data was provided.</span>
-<span class="source-line-no">271</span><span id="line-271">     *</span>
-<span class="source-line-no">272</span><span id="line-272">     * This method blocks until the first buffer has been fed, because</span>
-<span class="source-line-no">273</span><span id="line-273">     * only then the type of the provided data is known.</span>
-<span class="source-line-no">274</span><span id="line-274">     *</span>
-<span class="source-line-no">275</span><span id="line-275">     * @return the provided type</span>
-<span class="source-line-no">276</span><span id="line-276">     * @throws IOException if the wait is interrupted</span>
-<span class="source-line-no">277</span><span id="line-277">     */</span>
-<span class="source-line-no">278</span><span id="line-278">    public InputType inputType() throws IOException {</span>
-<span class="source-line-no">279</span><span id="line-279">        synchronized (lock) {</span>
-<span class="source-line-no">280</span><span id="line-280">            while (inputType == InputType.UNDEFINED</span>
-<span class="source-line-no">281</span><span id="line-281">                &amp;&amp; !endOfFeed &amp;&amp; !closed) {</span>
-<span class="source-line-no">282</span><span id="line-282">                waitOnLock();</span>
-<span class="source-line-no">283</span><span id="line-283">            }</span>
-<span class="source-line-no">284</span><span id="line-284">            return inputType;</span>
-<span class="source-line-no">285</span><span id="line-285">        }</span>
-<span class="source-line-no">286</span><span id="line-286">    }</span>
-<span class="source-line-no">287</span><span id="line-287"></span>
-<span class="source-line-no">288</span><span id="line-288">    /**</span>
-<span class="source-line-no">289</span><span id="line-289">     * Close the streamer. After this call, further calls to</span>
-<span class="source-line-no">290</span><span id="line-290">     * {@link #feed(ManagedBuffer)} are no-ops, and the reader</span>
-<span class="source-line-no">291</span><span id="line-291">     * receives end of stream after any data still available has</span>
-<span class="source-line-no">292</span><span id="line-292">     * been consumed.</span>
-<span class="source-line-no">293</span><span id="line-293">     */</span>
-<span class="source-line-no">294</span><span id="line-294">    public void close() throws IOException {</span>
-<span class="source-line-no">295</span><span id="line-295">        synchronized (lock) {</span>
-<span class="source-line-no">296</span><span id="line-296">            if (closed) {</span>
-<span class="source-line-no">297</span><span id="line-297">                return;</span>
-<span class="source-line-no">298</span><span id="line-298">            }</span>
-<span class="source-line-no">299</span><span id="line-299">            closed = true;</span>
-<span class="source-line-no">300</span><span id="line-300">            endFeed();</span>
-<span class="source-line-no">301</span><span id="line-301">        }</span>
-<span class="source-line-no">302</span><span id="line-302">    }</span>
-<span class="source-line-no">303</span><span id="line-303"></span>
-<span class="source-line-no">304</span><span id="line-304">    private void createPipes() throws IOException {</span>
-<span class="source-line-no">305</span><span id="line-305">        if (inputType == InputType.BINARY</span>
-<span class="source-line-no">306</span><span id="line-306">            || charset != null) {</span>
-<span class="source-line-no">307</span><span id="line-307">            byteWriter = new PipedOutputStream();</span>
-<span class="source-line-no">308</span><span id="line-308">            byteReader = new PipedInputStream();</span>
-<span class="source-line-no">309</span><span id="line-309">            byteWriter.connect(byteReader);</span>
-<span class="source-line-no">310</span><span id="line-310">            if (inputType == InputType.TEXT) {</span>
-<span class="source-line-no">311</span><span id="line-311">                charWriter = new OutputStreamWriter(byteWriter, charset);</span>
-<span class="source-line-no">312</span><span id="line-312">            }</span>
-<span class="source-line-no">313</span><span id="line-313">        } else {</span>
-<span class="source-line-no">314</span><span id="line-314">            @SuppressWarnings("PMD.CloseResource")</span>
-<span class="source-line-no">315</span><span id="line-315">            var writer = new PipedWriter();</span>
-<span class="source-line-no">316</span><span id="line-316">            charReader = new PipedReader();</span>
-<span class="source-line-no">317</span><span id="line-317">            writer.connect(charReader);</span>
-<span class="source-line-no">318</span><span id="line-318">            charWriter = writer;</span>
+<span class="source-line-no">187</span><span id="line-187">                if (buffer != null) {</span>
+<span class="source-line-no">188</span><span id="line-188">                    buffer.unlockBuffer();</span>
+<span class="source-line-no">189</span><span id="line-189">                }</span>
+<span class="source-line-no">190</span><span id="line-190">            }</span>
+<span class="source-line-no">191</span><span id="line-191">        }</span>
+<span class="source-line-no">192</span><span id="line-192">    }</span>
+<span class="source-line-no">193</span><span id="line-193"></span>
+<span class="source-line-no">194</span><span id="line-194">    /**</span>
+<span class="source-line-no">195</span><span id="line-195">     * Close the streamer. After this call, further calls to</span>
+<span class="source-line-no">196</span><span id="line-196">     * {@link #feed(ManagedBuffer)} are no-ops, and the reader</span>
+<span class="source-line-no">197</span><span id="line-197">     * receives end of stream after any data still available has</span>
+<span class="source-line-no">198</span><span id="line-198">     * been consumed.</span>
+<span class="source-line-no">199</span><span id="line-199">     */</span>
+<span class="source-line-no">200</span><span id="line-200">    @Override</span>
+<span class="source-line-no">201</span><span id="line-201">    public void close() throws IOException {</span>
+<span class="source-line-no">202</span><span id="line-202">        synchronized (lock) {</span>
+<span class="source-line-no">203</span><span id="line-203">            if (closed) {</span>
+<span class="source-line-no">204</span><span id="line-204">                return;</span>
+<span class="source-line-no">205</span><span id="line-205">            }</span>
+<span class="source-line-no">206</span><span id="line-206">            if (byteOutput != null) {</span>
+<span class="source-line-no">207</span><span id="line-207">                byteOutput.close();</span>
+<span class="source-line-no">208</span><span id="line-208">            }</span>
+<span class="source-line-no">209</span><span id="line-209">            if (charWriter != null) {</span>
+<span class="source-line-no">210</span><span id="line-210">                charWriter.close();</span>
+<span class="source-line-no">211</span><span id="line-211">            }</span>
+<span class="source-line-no">212</span><span id="line-212">            closed = true;</span>
+<span class="source-line-no">213</span><span id="line-213"></span>
+<span class="source-line-no">214</span><span id="line-214">            // In case we close before inputStream() or reader(),</span>
+<span class="source-line-no">215</span><span id="line-215">            // a pending feed() must be notified and be able to continue.</span>
+<span class="source-line-no">216</span><span id="line-216">            if (inputType == InputType.PENDING) {</span>
+<span class="source-line-no">217</span><span id="line-217">                inputType = InputType.UNDEFINED;</span>
+<span class="source-line-no">218</span><span id="line-218">            }</span>
+<span class="source-line-no">219</span><span id="line-219">            lock.notifyAll();</span>
+<span class="source-line-no">220</span><span id="line-220">        }</span>
+<span class="source-line-no">221</span><span id="line-221">    }</span>
+<span class="source-line-no">222</span><span id="line-222"></span>
+<span class="source-line-no">223</span><span id="line-223">    private InputType inputType(ManagedBuffer&lt;?&gt; buffer) {</span>
+<span class="source-line-no">224</span><span id="line-224">        if (buffer == null) {</span>
+<span class="source-line-no">225</span><span id="line-225">            return InputType.UNDEFINED;</span>
+<span class="source-line-no">226</span><span id="line-226">        }</span>
+<span class="source-line-no">227</span><span id="line-227">        Buffer backing = buffer.backingBuffer();</span>
+<span class="source-line-no">228</span><span id="line-228">        if (backing instanceof ByteBuffer) {</span>
+<span class="source-line-no">229</span><span id="line-229">            return InputType.BINARY;</span>
+<span class="source-line-no">230</span><span id="line-230">        }</span>
+<span class="source-line-no">231</span><span id="line-231">        if (backing instanceof CharBuffer) {</span>
+<span class="source-line-no">232</span><span id="line-232">            return InputType.TEXT;</span>
+<span class="source-line-no">233</span><span id="line-233">        }</span>
+<span class="source-line-no">234</span><span id="line-234">        throw new IllegalArgumentException("Unsupported buffer type: "</span>
+<span class="source-line-no">235</span><span id="line-235">            + backing.getClass().getName());</span>
+<span class="source-line-no">236</span><span id="line-236">    }</span>
+<span class="source-line-no">237</span><span id="line-237"></span>
+<span class="source-line-no">238</span><span id="line-238">    /**</span>
+<span class="source-line-no">239</span><span id="line-239">     * Return the type of the data fed to this streamer, or</span>
+<span class="source-line-no">240</span><span id="line-240">     * {@link InputType#UNDEFINED} if the feed has</span>
+<span class="source-line-no">241</span><span id="line-241">     * ended before any data was provided.</span>
+<span class="source-line-no">242</span><span id="line-242">     *</span>
+<span class="source-line-no">243</span><span id="line-243">     * This method blocks until the first buffer has been fed, because</span>
+<span class="source-line-no">244</span><span id="line-244">     * only then the type of the provided data is known.</span>
+<span class="source-line-no">245</span><span id="line-245">     *</span>
+<span class="source-line-no">246</span><span id="line-246">     * @return the provided type</span>
+<span class="source-line-no">247</span><span id="line-247">     * @throws IOException if the wait is interrupted</span>
+<span class="source-line-no">248</span><span id="line-248">     */</span>
+<span class="source-line-no">249</span><span id="line-249">    public InputType inputType() throws IOException {</span>
+<span class="source-line-no">250</span><span id="line-250">        synchronized (lock) {</span>
+<span class="source-line-no">251</span><span id="line-251">            while (inputType == InputType.PENDING) {</span>
+<span class="source-line-no">252</span><span id="line-252">                waitOnLock();</span>
+<span class="source-line-no">253</span><span id="line-253">            }</span>
+<span class="source-line-no">254</span><span id="line-254">            return inputType;</span>
+<span class="source-line-no">255</span><span id="line-255">        }</span>
+<span class="source-line-no">256</span><span id="line-256">    }</span>
+<span class="source-line-no">257</span><span id="line-257"></span>
+<span class="source-line-no">258</span><span id="line-258">    private void writeToPipe(ManagedBuffer&lt;? extends Buffer&gt; buffer)</span>
+<span class="source-line-no">259</span><span id="line-259">            throws IOException {</span>
+<span class="source-line-no">260</span><span id="line-260">        switch (inputType(buffer)) {</span>
+<span class="source-line-no">261</span><span id="line-261">        case BINARY:</span>
+<span class="source-line-no">262</span><span id="line-262">            if (byteOutput != null) {</span>
+<span class="source-line-no">263</span><span id="line-263">                writeBytes((ByteBuffer) buffer.backingBuffer());</span>
+<span class="source-line-no">264</span><span id="line-264">            }</span>
+<span class="source-line-no">265</span><span id="line-265">            break;</span>
+<span class="source-line-no">266</span><span id="line-266">        case TEXT:</span>
+<span class="source-line-no">267</span><span id="line-267">            if (charWriter != null) {</span>
+<span class="source-line-no">268</span><span id="line-268">                writeChars((CharBuffer) buffer.backingBuffer());</span>
+<span class="source-line-no">269</span><span id="line-269">            }</span>
+<span class="source-line-no">270</span><span id="line-270">            break;</span>
+<span class="source-line-no">271</span><span id="line-271">        default:</span>
+<span class="source-line-no">272</span><span id="line-272">            break;</span>
+<span class="source-line-no">273</span><span id="line-273">        }</span>
+<span class="source-line-no">274</span><span id="line-274">    }</span>
+<span class="source-line-no">275</span><span id="line-275"></span>
+<span class="source-line-no">276</span><span id="line-276">    @SuppressWarnings({ "PMD.PreserveStackTrace" })</span>
+<span class="source-line-no">277</span><span id="line-277">    private void waitOnLock() throws InterruptedIOException {</span>
+<span class="source-line-no">278</span><span id="line-278">        try {</span>
+<span class="source-line-no">279</span><span id="line-279">            lock.wait();</span>
+<span class="source-line-no">280</span><span id="line-280">        } catch (InterruptedException e) {</span>
+<span class="source-line-no">281</span><span id="line-281">            var exc = new InterruptedIOException(e.getMessage());</span>
+<span class="source-line-no">282</span><span id="line-282">            exc.setStackTrace(e.getStackTrace());</span>
+<span class="source-line-no">283</span><span id="line-283">            throw exc;</span>
+<span class="source-line-no">284</span><span id="line-284">        }</span>
+<span class="source-line-no">285</span><span id="line-285">    }</span>
+<span class="source-line-no">286</span><span id="line-286"></span>
+<span class="source-line-no">287</span><span id="line-287">    private void writeChars(CharBuffer buffer) throws IOException {</span>
+<span class="source-line-no">288</span><span id="line-288">        int remaining = buffer.remaining();</span>
+<span class="source-line-no">289</span><span id="line-289">        if (remaining == 0) {</span>
+<span class="source-line-no">290</span><span id="line-290">            return;</span>
+<span class="source-line-no">291</span><span id="line-291">        }</span>
+<span class="source-line-no">292</span><span id="line-292">        if (buffer.hasArray()) {</span>
+<span class="source-line-no">293</span><span id="line-293">            charWriter.write(buffer.array(),</span>
+<span class="source-line-no">294</span><span id="line-294">                buffer.arrayOffset() + buffer.position(), remaining);</span>
+<span class="source-line-no">295</span><span id="line-295">        } else {</span>
+<span class="source-line-no">296</span><span id="line-296">            char[] chars = new char[remaining];</span>
+<span class="source-line-no">297</span><span id="line-297">            buffer.get(chars);</span>
+<span class="source-line-no">298</span><span id="line-298">            charWriter.write(chars, 0, remaining);</span>
+<span class="source-line-no">299</span><span id="line-299">        }</span>
+<span class="source-line-no">300</span><span id="line-300">    }</span>
+<span class="source-line-no">301</span><span id="line-301"></span>
+<span class="source-line-no">302</span><span id="line-302">    private void writeBytes(ByteBuffer buffer) {</span>
+<span class="source-line-no">303</span><span id="line-303">        int remaining = buffer.remaining();</span>
+<span class="source-line-no">304</span><span id="line-304">        if (remaining == 0) {</span>
+<span class="source-line-no">305</span><span id="line-305">            return;</span>
+<span class="source-line-no">306</span><span id="line-306">        }</span>
+<span class="source-line-no">307</span><span id="line-307">        try {</span>
+<span class="source-line-no">308</span><span id="line-308">            if (buffer.hasArray()) {</span>
+<span class="source-line-no">309</span><span id="line-309">                byteOutput.write(buffer.array(),</span>
+<span class="source-line-no">310</span><span id="line-310">                    buffer.arrayOffset() + buffer.position(), remaining);</span>
+<span class="source-line-no">311</span><span id="line-311">            } else {</span>
+<span class="source-line-no">312</span><span id="line-312">                byte[] bytes = new byte[remaining];</span>
+<span class="source-line-no">313</span><span id="line-313">                buffer.get(bytes);</span>
+<span class="source-line-no">314</span><span id="line-314">                byteOutput.write(bytes, 0, remaining);</span>
+<span class="source-line-no">315</span><span id="line-315">            }</span>
+<span class="source-line-no">316</span><span id="line-316">        } catch (IOException e) { // NOPMD</span>
+<span class="source-line-no">317</span><span id="line-317">            // This can only happen if pipes have been closed (by the</span>
+<span class="source-line-no">318</span><span id="line-318">            // consumer). In this case it is okay to discard the data.</span>
 <span class="source-line-no">319</span><span id="line-319">        }</span>
 <span class="source-line-no">320</span><span id="line-320">    }</span>
 <span class="source-line-no">321</span><span id="line-321"></span>
-<span class="source-line-no">322</span><span id="line-322">    private void writeToPipe(ManagedBuffer&lt;? extends Buffer&gt; buffer)</span>
-<span class="source-line-no">323</span><span id="line-323">            throws IOException {</span>
-<span class="source-line-no">324</span><span id="line-324">        if (charWriter != null) {</span>
-<span class="source-line-no">325</span><span id="line-325">            writeChars((CharBuffer) buffer.backingBuffer());</span>
-<span class="source-line-no">326</span><span id="line-326">        } else {</span>
-<span class="source-line-no">327</span><span id="line-327">            writeBytes((ByteBuffer) buffer.backingBuffer());</span>
-<span class="source-line-no">328</span><span id="line-328">        }</span>
-<span class="source-line-no">329</span><span id="line-329">    }</span>
-<span class="source-line-no">330</span><span id="line-330"></span>
-<span class="source-line-no">331</span><span id="line-331">    private void writeChars(CharBuffer buffer) throws IOException {</span>
-<span class="source-line-no">332</span><span id="line-332">        int remaining = buffer.remaining();</span>
-<span class="source-line-no">333</span><span id="line-333">        if (remaining == 0) {</span>
-<span class="source-line-no">334</span><span id="line-334">            return;</span>
-<span class="source-line-no">335</span><span id="line-335">        }</span>
-<span class="source-line-no">336</span><span id="line-336">        if (buffer.hasArray()) {</span>
-<span class="source-line-no">337</span><span id="line-337">            charWriter.write(buffer.array(),</span>
-<span class="source-line-no">338</span><span id="line-338">                buffer.arrayOffset() + buffer.position(), remaining);</span>
-<span class="source-line-no">339</span><span id="line-339">        } else {</span>
-<span class="source-line-no">340</span><span id="line-340">            char[] chars = new char[remaining];</span>
-<span class="source-line-no">341</span><span id="line-341">            buffer.get(chars);</span>
-<span class="source-line-no">342</span><span id="line-342">            charWriter.write(chars, 0, remaining);</span>
-<span class="source-line-no">343</span><span id="line-343">        }</span>
-<span class="source-line-no">344</span><span id="line-344">    }</span>
-<span class="source-line-no">345</span><span id="line-345"></span>
-<span class="source-line-no">346</span><span id="line-346">    private void writeBytes(ByteBuffer buffer) throws IOException {</span>
-<span class="source-line-no">347</span><span id="line-347">        int remaining = buffer.remaining();</span>
-<span class="source-line-no">348</span><span id="line-348">        if (remaining == 0) {</span>
-<span class="source-line-no">349</span><span id="line-349">            return;</span>
-<span class="source-line-no">350</span><span id="line-350">        }</span>
-<span class="source-line-no">351</span><span id="line-351">        if (buffer.hasArray()) {</span>
-<span class="source-line-no">352</span><span id="line-352">            byteWriter.write(buffer.array(),</span>
-<span class="source-line-no">353</span><span id="line-353">                buffer.arrayOffset() + buffer.position(), remaining);</span>
-<span class="source-line-no">354</span><span id="line-354">        } else {</span>
-<span class="source-line-no">355</span><span id="line-355">            byte[] bytes = new byte[remaining];</span>
-<span class="source-line-no">356</span><span id="line-356">            buffer.get(bytes);</span>
-<span class="source-line-no">357</span><span id="line-357">            byteWriter.write(bytes, 0, remaining);</span>
-<span class="source-line-no">358</span><span id="line-358">        }</span>
-<span class="source-line-no">359</span><span id="line-359">    }</span>
-<span class="source-line-no">360</span><span id="line-360"></span>
-<span class="source-line-no">361</span><span id="line-361">    private void endFeed() {</span>
-<span class="source-line-no">362</span><span id="line-362">        endOfFeed = true;</span>
-<span class="source-line-no">363</span><span id="line-363">        closeWriteSides();</span>
-<span class="source-line-no">364</span><span id="line-364">        lock.notifyAll();</span>
-<span class="source-line-no">365</span><span id="line-365">    }</span>
-<span class="source-line-no">366</span><span id="line-366"></span>
-<span class="source-line-no">367</span><span id="line-367">    @SuppressWarnings("PMD.EmptyCatchBlock")</span>
-<span class="source-line-no">368</span><span id="line-368">    private void closeWriteSides() {</span>
-<span class="source-line-no">369</span><span id="line-369">        if (writeSidesClosed) {</span>
-<span class="source-line-no">370</span><span id="line-370">            return;</span>
-<span class="source-line-no">371</span><span id="line-371">        }</span>
-<span class="source-line-no">372</span><span id="line-372">        writeSidesClosed = true;</span>
-<span class="source-line-no">373</span><span id="line-373">        if (charWriter != null) {</span>
-<span class="source-line-no">374</span><span id="line-374">            try {</span>
-<span class="source-line-no">375</span><span id="line-375">                charWriter.close();</span>
-<span class="source-line-no">376</span><span id="line-376">            } catch (IOException e) {</span>
-<span class="source-line-no">377</span><span id="line-377">                // The write side is unusable anyway, the reader</span>
-<span class="source-line-no">378</span><span id="line-378">                // gets end of stream.</span>
-<span class="source-line-no">379</span><span id="line-379">            }</span>
-<span class="source-line-no">380</span><span id="line-380">        }</span>
-<span class="source-line-no">381</span><span id="line-381">        if (byteWriter != null) {</span>
-<span class="source-line-no">382</span><span id="line-382">            try {</span>
-<span class="source-line-no">383</span><span id="line-383">                byteWriter.close();</span>
-<span class="source-line-no">384</span><span id="line-384">            } catch (IOException e) {</span>
-<span class="source-line-no">385</span><span id="line-385">                // As above</span>
-<span class="source-line-no">386</span><span id="line-386">            }</span>
-<span class="source-line-no">387</span><span id="line-387">        }</span>
-<span class="source-line-no">388</span><span id="line-388">    }</span>
-<span class="source-line-no">389</span><span id="line-389"></span>
-<span class="source-line-no">390</span><span id="line-390">    @SuppressWarnings({ "PMD.PreserveStackTrace" })</span>
-<span class="source-line-no">391</span><span id="line-391">    private void waitOnLock() throws InterruptedIOException {</span>
-<span class="source-line-no">392</span><span id="line-392">        try {</span>
-<span class="source-line-no">393</span><span id="line-393">            lock.wait();</span>
-<span class="source-line-no">394</span><span id="line-394">        } catch (InterruptedException e) {</span>
-<span class="source-line-no">395</span><span id="line-395">            var exc = new InterruptedIOException(e.getMessage());</span>
-<span class="source-line-no">396</span><span id="line-396">            exc.setStackTrace(e.getStackTrace());</span>
-<span class="source-line-no">397</span><span id="line-397">            throw exc;</span>
-<span class="source-line-no">398</span><span id="line-398">        }</span>
-<span class="source-line-no">399</span><span id="line-399">    }</span>
-<span class="source-line-no">400</span><span id="line-400">}</span>
+<span class="source-line-no">322</span><span id="line-322">    /**</span>
+<span class="source-line-no">323</span><span id="line-323">     * Return the provided data as an {@link InputStream}.</span>
+<span class="source-line-no">324</span><span id="line-324">     *</span>
+<span class="source-line-no">325</span><span id="line-325">     * This method blocks until the first buffer has been fed, because</span>
+<span class="source-line-no">326</span><span id="line-326">     * only then it is known whether the provided data can be accessed</span>
+<span class="source-line-no">327</span><span id="line-327">     * as {@code InputStream} at all.</span>
+<span class="source-line-no">328</span><span id="line-328">     *</span>
+<span class="source-line-no">329</span><span id="line-329">     * @return the input stream</span>
+<span class="source-line-no">330</span><span id="line-330">     * @throws IOException if the wait is interrupted</span>
+<span class="source-line-no">331</span><span id="line-331">     * @throws IllegalStateException if the provided data is character</span>
+<span class="source-line-no">332</span><span id="line-332">     * text and no charset has been set, or if {@link #reader()} has</span>
+<span class="source-line-no">333</span><span id="line-333">     * been called already</span>
+<span class="source-line-no">334</span><span id="line-334">     */</span>
+<span class="source-line-no">335</span><span id="line-335">    public InputStream inputStream() throws IOException {</span>
+<span class="source-line-no">336</span><span id="line-336">        synchronized (lock) {</span>
+<span class="source-line-no">337</span><span id="line-337">            while (inputType == InputType.PENDING &amp;&amp; !closed) {</span>
+<span class="source-line-no">338</span><span id="line-338">                waitOnLock();</span>
+<span class="source-line-no">339</span><span id="line-339">            }</span>
+<span class="source-line-no">340</span><span id="line-340">            if (byteInput != null) {</span>
+<span class="source-line-no">341</span><span id="line-341">                return byteInput;</span>
+<span class="source-line-no">342</span><span id="line-342">            }</span>
+<span class="source-line-no">343</span><span id="line-343">            if (charReader != null) {</span>
+<span class="source-line-no">344</span><span id="line-344">                throw new IllegalStateException("Data is provided by reader");</span>
+<span class="source-line-no">345</span><span id="line-345">            }</span>
+<span class="source-line-no">346</span><span id="line-346"></span>
+<span class="source-line-no">347</span><span id="line-347">            // Need to create byte reader/writer</span>
+<span class="source-line-no">348</span><span id="line-348">            if (inputType == InputType.UNDEFINED) {</span>
+<span class="source-line-no">349</span><span id="line-349">                byteInput = InputStream.nullInputStream();</span>
+<span class="source-line-no">350</span><span id="line-350">            } else if (inputType == InputType.BINARY) {</span>
+<span class="source-line-no">351</span><span id="line-351">                // Straight forward</span>
+<span class="source-line-no">352</span><span id="line-352">                @SuppressWarnings({ "PMD.CloseResource",</span>
+<span class="source-line-no">353</span><span id="line-353">                    "PMD.AvoidDuplicateLiterals" })</span>
+<span class="source-line-no">354</span><span id="line-354">                var output = new PipedOutputStream();</span>
+<span class="source-line-no">355</span><span id="line-355">                byteOutput = output;</span>
+<span class="source-line-no">356</span><span id="line-356">                byteInput = new PipedInputStream(output);</span>
+<span class="source-line-no">357</span><span id="line-357">            } else if (inputType == InputType.TEXT &amp;&amp; charset != null) {</span>
+<span class="source-line-no">358</span><span id="line-358">                // Convert text to binary</span>
+<span class="source-line-no">359</span><span id="line-359">                @SuppressWarnings("PMD.CloseResource")</span>
+<span class="source-line-no">360</span><span id="line-360">                var output = new PipedOutputStream();</span>
+<span class="source-line-no">361</span><span id="line-361">                charWriter = new OutputStreamWriter(output, charset);</span>
+<span class="source-line-no">362</span><span id="line-362">                byteInput = new PipedInputStream(output);</span>
+<span class="source-line-no">363</span><span id="line-363">            } else {</span>
+<span class="source-line-no">364</span><span id="line-364">                closed = true;</span>
+<span class="source-line-no">365</span><span id="line-365">                // feed may be waiting for pipes</span>
+<span class="source-line-no">366</span><span id="line-366">                lock.notifyAll();</span>
+<span class="source-line-no">367</span><span id="line-367">                throw new IllegalStateException("Cannot create input stream");</span>
+<span class="source-line-no">368</span><span id="line-368">            }</span>
+<span class="source-line-no">369</span><span id="line-369"></span>
+<span class="source-line-no">370</span><span id="line-370">            // feed may be waiting for pipes</span>
+<span class="source-line-no">371</span><span id="line-371">            lock.notifyAll();</span>
+<span class="source-line-no">372</span><span id="line-372">            return byteInput;</span>
+<span class="source-line-no">373</span><span id="line-373">        }</span>
+<span class="source-line-no">374</span><span id="line-374">    }</span>
+<span class="source-line-no">375</span><span id="line-375"></span>
+<span class="source-line-no">376</span><span id="line-376">    /**</span>
+<span class="source-line-no">377</span><span id="line-377">     * Return the provided data as a {@link Reader}.</span>
+<span class="source-line-no">378</span><span id="line-378">     *</span>
+<span class="source-line-no">379</span><span id="line-379">     * This method blocks until the first buffer has been fed, because</span>
+<span class="source-line-no">380</span><span id="line-380">     * only then it is known whether the provided data can be accessed</span>
+<span class="source-line-no">381</span><span id="line-381">     * as {@code Reader} at all.</span>
+<span class="source-line-no">382</span><span id="line-382">     *</span>
+<span class="source-line-no">383</span><span id="line-383">     * @return the reader</span>
+<span class="source-line-no">384</span><span id="line-384">     * @throws IOException if the wait is interrupted</span>
+<span class="source-line-no">385</span><span id="line-385">     * @throws IllegalStateException if the provided data is binary and</span>
+<span class="source-line-no">386</span><span id="line-386">     * no charset has been set, or if {@link #inputStream()} has been</span>
+<span class="source-line-no">387</span><span id="line-387">     * called already</span>
+<span class="source-line-no">388</span><span id="line-388">     */</span>
+<span class="source-line-no">389</span><span id="line-389">    public Reader reader() throws IOException {</span>
+<span class="source-line-no">390</span><span id="line-390">        synchronized (lock) {</span>
+<span class="source-line-no">391</span><span id="line-391">            while (inputType == InputType.PENDING &amp;&amp; !closed) {</span>
+<span class="source-line-no">392</span><span id="line-392">                waitOnLock();</span>
+<span class="source-line-no">393</span><span id="line-393">            }</span>
+<span class="source-line-no">394</span><span id="line-394">            if (charReader != null) {</span>
+<span class="source-line-no">395</span><span id="line-395">                return charReader;</span>
+<span class="source-line-no">396</span><span id="line-396">            }</span>
+<span class="source-line-no">397</span><span id="line-397">            if (byteInput != null) {</span>
+<span class="source-line-no">398</span><span id="line-398">                throw new IllegalStateException(</span>
+<span class="source-line-no">399</span><span id="line-399">                    "Data is provided by inputStream()");</span>
+<span class="source-line-no">400</span><span id="line-400">            }</span>
+<span class="source-line-no">401</span><span id="line-401"></span>
+<span class="source-line-no">402</span><span id="line-402">            // Need to create char reader/writer</span>
+<span class="source-line-no">403</span><span id="line-403">            if (inputType == InputType.UNDEFINED) {</span>
+<span class="source-line-no">404</span><span id="line-404">                charReader = Reader.nullReader();</span>
+<span class="source-line-no">405</span><span id="line-405">            } else if (inputType == InputType.TEXT) {</span>
+<span class="source-line-no">406</span><span id="line-406">                // Straight forward</span>
+<span class="source-line-no">407</span><span id="line-407">                @SuppressWarnings("PMD.CloseResource")</span>
+<span class="source-line-no">408</span><span id="line-408">                var output = new PipedWriter();</span>
+<span class="source-line-no">409</span><span id="line-409">                charWriter = output;</span>
+<span class="source-line-no">410</span><span id="line-410">                charReader = new PipedReader(output);</span>
+<span class="source-line-no">411</span><span id="line-411">            } else if (inputType == InputType.BINARY &amp;&amp; charset != null) {</span>
+<span class="source-line-no">412</span><span id="line-412">                // Convert binary to text</span>
+<span class="source-line-no">413</span><span id="line-413">                @SuppressWarnings("PMD.CloseResource")</span>
+<span class="source-line-no">414</span><span id="line-414">                var output = new PipedOutputStream();</span>
+<span class="source-line-no">415</span><span id="line-415">                byteOutput = output;</span>
+<span class="source-line-no">416</span><span id="line-416">                charReader = new InputStreamReader(new PipedInputStream(output),</span>
+<span class="source-line-no">417</span><span id="line-417">                    charset);</span>
+<span class="source-line-no">418</span><span id="line-418">            } else {</span>
+<span class="source-line-no">419</span><span id="line-419">                closed = true;</span>
+<span class="source-line-no">420</span><span id="line-420">                // feed may be waiting for pipes</span>
+<span class="source-line-no">421</span><span id="line-421">                lock.notifyAll();</span>
+<span class="source-line-no">422</span><span id="line-422">                throw new IllegalStateException("Cannot create reader");</span>
+<span class="source-line-no">423</span><span id="line-423">            }</span>
+<span class="source-line-no">424</span><span id="line-424"></span>
+<span class="source-line-no">425</span><span id="line-425">            // feed may be waiting for pipes</span>
+<span class="source-line-no">426</span><span id="line-426">            lock.notifyAll();</span>
+<span class="source-line-no">427</span><span id="line-427">            return charReader;</span>
+<span class="source-line-no">428</span><span id="line-428">        }</span>
+<span class="source-line-no">429</span><span id="line-429">    }</span>
+<span class="source-line-no">430</span><span id="line-430">}</span>
 
 
 
