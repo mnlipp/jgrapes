@@ -19,6 +19,7 @@
 package org.jgrapes.io.test;
 
 import java.io.IOException;
+import java.io.StringWriter;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.ShortBuffer;
@@ -58,7 +59,9 @@ class InputStreamerTests {
     private static Future<String> readAll(InputStreamer streamer)
             throws IOException {
         return Components.defaultExecutorService().submit(() -> {
-            return streamer.reader().readAllAsString();
+            var out = new StringWriter();
+            streamer.reader().transferTo(out);
+            return out.toString();
         });
     }
 
@@ -205,7 +208,7 @@ class InputStreamerTests {
             // The data has not been read yet, but the buffer must
             // already be back in the pool: acquire must not block.
             var thread = Thread.currentThread();
-            var timer = Components.schedule(_ -> thread.interrupt(),
+            var timer = Components.schedule(tmr -> thread.interrupt(),
                 Duration.ofMillis(500));
             try {
                 pool.acquire();
