@@ -198,7 +198,7 @@ public class Root extends AbstractRootProject {
                     .syncOn(Root.class);
             }
             project.generator(JavaCompiler::new).addSources(srcDir, "**/*.java")
-                .options("--release", "25");
+                .options("--release", "21");
             project.generator(JavaResourceCollector::new)
                 .add(resourceDir, "**/*");
             project.dependency(Consume, new CheckstyleChecker(project)
