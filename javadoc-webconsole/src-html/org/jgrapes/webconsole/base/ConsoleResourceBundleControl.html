@@ -40,93 +40,103 @@
 <span class="source-line-no">026</span><span id="line-26">import java.util.ListIterator;</span>
 <span class="source-line-no">027</span><span id="line-27">import java.util.Locale;</span>
 <span class="source-line-no">028</span><span id="line-28">import java.util.Properties;</span>
-<span class="source-line-no">029</span><span id="line-29">import java.util.ResourceBundle;</span>
-<span class="source-line-no">030</span><span id="line-30">import java.util.ResourceBundle.Control;</span>
-<span class="source-line-no">031</span><span id="line-31"></span>
-<span class="source-line-no">032</span><span id="line-32">/**</span>
-<span class="source-line-no">033</span><span id="line-33"> * A {@link Control} that implements a special lookup</span>
-<span class="source-line-no">034</span><span id="line-34"> * algorithm. See {@link #newBundle}. </span>
-<span class="source-line-no">035</span><span id="line-35"> */</span>
-<span class="source-line-no">036</span><span id="line-36">public class ConsoleResourceBundleControl extends Control {</span>
-<span class="source-line-no">037</span><span id="line-37"></span>
-<span class="source-line-no">038</span><span id="line-38">    private final List&lt;Class&lt;?&gt;&gt; clses;</span>
+<span class="source-line-no">029</span><span id="line-29">import java.util.PropertyResourceBundle;</span>
+<span class="source-line-no">030</span><span id="line-30">import java.util.ResourceBundle;</span>
+<span class="source-line-no">031</span><span id="line-31">import java.util.ResourceBundle.Control;</span>
+<span class="source-line-no">032</span><span id="line-32">import java.util.Set;</span>
+<span class="source-line-no">033</span><span id="line-33"></span>
+<span class="source-line-no">034</span><span id="line-34">/**</span>
+<span class="source-line-no">035</span><span id="line-35"> * A {@link Control} that implements a special lookup</span>
+<span class="source-line-no">036</span><span id="line-36"> * algorithm. See {@link #newBundle}. </span>
+<span class="source-line-no">037</span><span id="line-37"> */</span>
+<span class="source-line-no">038</span><span id="line-38">public class ConsoleResourceBundleControl extends Control {</span>
 <span class="source-line-no">039</span><span id="line-39"></span>
-<span class="source-line-no">040</span><span id="line-40">    /**</span>
-<span class="source-line-no">041</span><span id="line-41">     * Instantiates a new web console resource bundle control.</span>
-<span class="source-line-no">042</span><span id="line-42">     *</span>
-<span class="source-line-no">043</span><span id="line-43">     * @param clses the classes to use</span>
-<span class="source-line-no">044</span><span id="line-44">     */</span>
-<span class="source-line-no">045</span><span id="line-45">    public ConsoleResourceBundleControl(List&lt;Class&lt;?&gt;&gt; clses) {</span>
-<span class="source-line-no">046</span><span id="line-46">        super();</span>
-<span class="source-line-no">047</span><span id="line-47">        this.clses = clses;</span>
-<span class="source-line-no">048</span><span id="line-48">    }</span>
-<span class="source-line-no">049</span><span id="line-49"></span>
-<span class="source-line-no">050</span><span id="line-50">    @Override</span>
-<span class="source-line-no">051</span><span id="line-51">    public List&lt;String&gt; getFormats(String baseName) {</span>
-<span class="source-line-no">052</span><span id="line-52">        if (baseName == null) {</span>
-<span class="source-line-no">053</span><span id="line-53">            throw new NullPointerException(); // NOPMD</span>
-<span class="source-line-no">054</span><span id="line-54">        }</span>
-<span class="source-line-no">055</span><span id="line-55">        return FORMAT_PROPERTIES;</span>
-<span class="source-line-no">056</span><span id="line-56">    }</span>
-<span class="source-line-no">057</span><span id="line-57"></span>
-<span class="source-line-no">058</span><span id="line-58">    /**</span>
-<span class="source-line-no">059</span><span id="line-59">     * Returns `null` (no fallback).</span>
-<span class="source-line-no">060</span><span id="line-60">     */</span>
-<span class="source-line-no">061</span><span id="line-61">    @Override</span>
-<span class="source-line-no">062</span><span id="line-62">    public Locale getFallbackLocale(String baseName, Locale locale) {</span>
-<span class="source-line-no">063</span><span id="line-63">        return null;</span>
-<span class="source-line-no">064</span><span id="line-64">    }</span>
-<span class="source-line-no">065</span><span id="line-65"></span>
-<span class="source-line-no">066</span><span id="line-66">    /**</span>
-<span class="source-line-no">067</span><span id="line-67">     * Creates a new resource bundle using the classes passed to the</span>
-<span class="source-line-no">068</span><span id="line-68">     * constructor and the base name. For each class (in reverse order)</span>
-<span class="source-line-no">069</span><span id="line-69">     * an attempt is made to load a properties file relative to the</span>
-<span class="source-line-no">070</span><span id="line-70">     * class. If found, the entries are merged with any already existing</span>
-<span class="source-line-no">071</span><span id="line-71">     * entries. The class list usually consists of the web console class</span>
-<span class="source-line-no">072</span><span id="line-72">     * and its ancestor classes. Using this controller, derived classes</span>
-<span class="source-line-no">073</span><span id="line-73">     * can thus override resources from their base classes.</span>
-<span class="source-line-no">074</span><span id="line-74">     */</span>
-<span class="source-line-no">075</span><span id="line-75">    @Override</span>
-<span class="source-line-no">076</span><span id="line-76">    @SuppressWarnings({ "PMD.AvoidInstantiatingObjectsInLoops",</span>
-<span class="source-line-no">077</span><span id="line-77">        "PMD.CognitiveComplexity", "PMD.AvoidDeeplyNestedIfStmts" })</span>
-<span class="source-line-no">078</span><span id="line-78">    public ResourceBundle newBundle(String baseName, Locale locale,</span>
-<span class="source-line-no">079</span><span id="line-79">            String format, ClassLoader loader, boolean reload)</span>
-<span class="source-line-no">080</span><span id="line-80">            throws IllegalAccessException, InstantiationException, IOException {</span>
-<span class="source-line-no">081</span><span id="line-81">        String bundleName = toBundleName(baseName, locale);</span>
-<span class="source-line-no">082</span><span id="line-82">        ResourceBundle bundle = null;</span>
-<span class="source-line-no">083</span><span id="line-83">        final String resourceName = toResourceName(bundleName, "properties");</span>
-<span class="source-line-no">084</span><span id="line-84">        ListIterator&lt;Class&lt;?&gt;&gt; iter = clses.listIterator(clses.size());</span>
-<span class="source-line-no">085</span><span id="line-85">        Properties props = new Properties();</span>
-<span class="source-line-no">086</span><span id="line-86">        while (iter.hasPrevious()) {</span>
-<span class="source-line-no">087</span><span id="line-87">            Class&lt;?&gt; cls = iter.previous();</span>
-<span class="source-line-no">088</span><span id="line-88">            @SuppressWarnings("PMD.CloseResource")</span>
-<span class="source-line-no">089</span><span id="line-89">            InputStream inStream = null;</span>
-<span class="source-line-no">090</span><span id="line-90">            if (reload) {</span>
-<span class="source-line-no">091</span><span id="line-91">                URL url = cls.getResource(resourceName);</span>
-<span class="source-line-no">092</span><span id="line-92">                if (url != null) {</span>
-<span class="source-line-no">093</span><span id="line-93">                    URLConnection connection = url.openConnection();</span>
-<span class="source-line-no">094</span><span id="line-94">                    if (connection != null) {</span>
-<span class="source-line-no">095</span><span id="line-95">                        // Disable caches to get fresh data for</span>
-<span class="source-line-no">096</span><span id="line-96">                        // reloading.</span>
-<span class="source-line-no">097</span><span id="line-97">                        connection.setUseCaches(false);</span>
-<span class="source-line-no">098</span><span id="line-98">                        inStream = connection.getInputStream();</span>
-<span class="source-line-no">099</span><span id="line-99">                    }</span>
-<span class="source-line-no">100</span><span id="line-100">                }</span>
-<span class="source-line-no">101</span><span id="line-101">            } else {</span>
-<span class="source-line-no">102</span><span id="line-102">                inStream = cls.getResourceAsStream(resourceName);</span>
-<span class="source-line-no">103</span><span id="line-103">            }</span>
-<span class="source-line-no">104</span><span id="line-104">            if (inStream == null) {</span>
-<span class="source-line-no">105</span><span id="line-105">                continue;</span>
-<span class="source-line-no">106</span><span id="line-106">            }</span>
-<span class="source-line-no">107</span><span id="line-107">            props.load(inStream);</span>
-<span class="source-line-no">108</span><span id="line-108">            inStream.close();</span>
-<span class="source-line-no">109</span><span id="line-109">            if (bundle == null) {</span>
-<span class="source-line-no">110</span><span id="line-110">                bundle = new ConsoleResourceBundle(props);</span>
-<span class="source-line-no">111</span><span id="line-111">            }</span>
-<span class="source-line-no">112</span><span id="line-112">        }</span>
-<span class="source-line-no">113</span><span id="line-113">        return bundle;</span>
-<span class="source-line-no">114</span><span id="line-114">    }</span>
-<span class="source-line-no">115</span><span id="line-115">}</span>
+<span class="source-line-no">040</span><span id="line-40">    private final List&lt;Class&lt;?&gt;&gt; clses;</span>
+<span class="source-line-no">041</span><span id="line-41"></span>
+<span class="source-line-no">042</span><span id="line-42">    /**</span>
+<span class="source-line-no">043</span><span id="line-43">     * Instantiates a new web console resource bundle control.</span>
+<span class="source-line-no">044</span><span id="line-44">     *</span>
+<span class="source-line-no">045</span><span id="line-45">     * @param clses the classes to use</span>
+<span class="source-line-no">046</span><span id="line-46">     */</span>
+<span class="source-line-no">047</span><span id="line-47">    public ConsoleResourceBundleControl(List&lt;Class&lt;?&gt;&gt; clses) {</span>
+<span class="source-line-no">048</span><span id="line-48">        super();</span>
+<span class="source-line-no">049</span><span id="line-49">        this.clses = clses;</span>
+<span class="source-line-no">050</span><span id="line-50">    }</span>
+<span class="source-line-no">051</span><span id="line-51"></span>
+<span class="source-line-no">052</span><span id="line-52">    @Override</span>
+<span class="source-line-no">053</span><span id="line-53">    public List&lt;String&gt; getFormats(String baseName) {</span>
+<span class="source-line-no">054</span><span id="line-54">        if (baseName == null) {</span>
+<span class="source-line-no">055</span><span id="line-55">            throw new NullPointerException(); // NOPMD</span>
+<span class="source-line-no">056</span><span id="line-56">        }</span>
+<span class="source-line-no">057</span><span id="line-57">        return FORMAT_PROPERTIES;</span>
+<span class="source-line-no">058</span><span id="line-58">    }</span>
+<span class="source-line-no">059</span><span id="line-59"></span>
+<span class="source-line-no">060</span><span id="line-60">    /**</span>
+<span class="source-line-no">061</span><span id="line-61">     * Returns `null` (no fallback).</span>
+<span class="source-line-no">062</span><span id="line-62">     */</span>
+<span class="source-line-no">063</span><span id="line-63">    @Override</span>
+<span class="source-line-no">064</span><span id="line-64">    public Locale getFallbackLocale(String baseName, Locale locale) {</span>
+<span class="source-line-no">065</span><span id="line-65">        return null;</span>
+<span class="source-line-no">066</span><span id="line-66">    }</span>
+<span class="source-line-no">067</span><span id="line-67"></span>
+<span class="source-line-no">068</span><span id="line-68">    /**</span>
+<span class="source-line-no">069</span><span id="line-69">     * Creates a new resource bundle using the classes passed to the</span>
+<span class="source-line-no">070</span><span id="line-70">     * constructor and the base name. For each class (in reverse order)</span>
+<span class="source-line-no">071</span><span id="line-71">     * an attempt is made to load a properties file relative to the</span>
+<span class="source-line-no">072</span><span id="line-72">     * class. If found, the entries are merged with any already existing</span>
+<span class="source-line-no">073</span><span id="line-73">     * entries. The class list usually consists of the web console class</span>
+<span class="source-line-no">074</span><span id="line-74">     * and its ancestor classes. Using this controller, derived classes</span>
+<span class="source-line-no">075</span><span id="line-75">     * can thus override resources from their base classes.</span>
+<span class="source-line-no">076</span><span id="line-76">     */</span>
+<span class="source-line-no">077</span><span id="line-77">    @Override</span>
+<span class="source-line-no">078</span><span id="line-78">    @SuppressWarnings({ "PMD.AvoidInstantiatingObjectsInLoops",</span>
+<span class="source-line-no">079</span><span id="line-79">        "PMD.CognitiveComplexity", "PMD.AvoidDeeplyNestedIfStmts" })</span>
+<span class="source-line-no">080</span><span id="line-80">    public ResourceBundle newBundle(String baseName, Locale locale,</span>
+<span class="source-line-no">081</span><span id="line-81">            String format, ClassLoader loader, boolean reload)</span>
+<span class="source-line-no">082</span><span id="line-82">            throws IllegalAccessException, InstantiationException, IOException {</span>
+<span class="source-line-no">083</span><span id="line-83">        String bundleName = toBundleName(baseName, locale);</span>
+<span class="source-line-no">084</span><span id="line-84">        ResourceBundle bundle = null;</span>
+<span class="source-line-no">085</span><span id="line-85">        final String resourceName = toResourceName(bundleName, "properties");</span>
+<span class="source-line-no">086</span><span id="line-86">        ListIterator&lt;Class&lt;?&gt;&gt; iter = clses.listIterator(clses.size());</span>
+<span class="source-line-no">087</span><span id="line-87">        Properties props = new Properties();</span>
+<span class="source-line-no">088</span><span id="line-88">        while (iter.hasPrevious()) {</span>
+<span class="source-line-no">089</span><span id="line-89">            Class&lt;?&gt; cls = iter.previous();</span>
+<span class="source-line-no">090</span><span id="line-90">            @SuppressWarnings("PMD.CloseResource")</span>
+<span class="source-line-no">091</span><span id="line-91">            InputStream inStream = null;</span>
+<span class="source-line-no">092</span><span id="line-92">            if (reload) {</span>
+<span class="source-line-no">093</span><span id="line-93">                URL url = cls.getResource(resourceName);</span>
+<span class="source-line-no">094</span><span id="line-94">                if (url != null) {</span>
+<span class="source-line-no">095</span><span id="line-95">                    URLConnection connection = url.openConnection();</span>
+<span class="source-line-no">096</span><span id="line-96">                    if (connection != null) {</span>
+<span class="source-line-no">097</span><span id="line-97">                        // Disable caches to get fresh data for</span>
+<span class="source-line-no">098</span><span id="line-98">                        // reloading.</span>
+<span class="source-line-no">099</span><span id="line-99">                        connection.setUseCaches(false);</span>
+<span class="source-line-no">100</span><span id="line-100">                        inStream = connection.getInputStream();</span>
+<span class="source-line-no">101</span><span id="line-101">                    }</span>
+<span class="source-line-no">102</span><span id="line-102">                }</span>
+<span class="source-line-no">103</span><span id="line-103">            } else {</span>
+<span class="source-line-no">104</span><span id="line-104">                inStream = cls.getResourceAsStream(resourceName);</span>
+<span class="source-line-no">105</span><span id="line-105">            }</span>
+<span class="source-line-no">106</span><span id="line-106">            if (inStream == null) {</span>
+<span class="source-line-no">107</span><span id="line-107">                continue;</span>
+<span class="source-line-no">108</span><span id="line-108">            }</span>
+<span class="source-line-no">109</span><span id="line-109">            // Load via PropertyResourceBundle to comply with</span>
+<span class="source-line-no">110</span><span id="line-110">            // resource bundle encoding rules</span>
+<span class="source-line-no">111</span><span id="line-111">            var newProps = new PropertyResourceBundle(inStream) {</span>
+<span class="source-line-no">112</span><span id="line-112">                @Override</span>
+<span class="source-line-no">113</span><span id="line-113">                protected Set&lt;String&gt; handleKeySet() {</span>
+<span class="source-line-no">114</span><span id="line-114">                    return super.handleKeySet();</span>
+<span class="source-line-no">115</span><span id="line-115">                }</span>
+<span class="source-line-no">116</span><span id="line-116">            };</span>
+<span class="source-line-no">117</span><span id="line-117">            newProps.handleKeySet()</span>
+<span class="source-line-no">118</span><span id="line-118">                .forEach(k -&gt; props.put(k, newProps.getObject(k)));</span>
+<span class="source-line-no">119</span><span id="line-119">            if (bundle == null) {</span>
+<span class="source-line-no">120</span><span id="line-120">                bundle = new ConsoleResourceBundle(props);</span>
+<span class="source-line-no">121</span><span id="line-121">            }</span>
+<span class="source-line-no">122</span><span id="line-122">        }</span>
+<span class="source-line-no">123</span><span id="line-123">        return bundle;</span>
+<span class="source-line-no">124</span><span id="line-124">    }</span>
+<span class="source-line-no">125</span><span id="line-125">}</span>
 
 
 
