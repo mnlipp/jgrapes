@@ -153,10 +153,54 @@
  * parameter is assignable from the actual channel.
  * 
  * 
- * Event Processors
- * ----------------
+ * Event Pipelines and Processors
+ * ------------------------------
  * 
- * ...
+ * The processing of events is organized by so called
+ * {@link org.jgrapes.core.EventPipeline event pipelines}.
+ * An event pipeline is a queue of events that is processed by a single
+ * thread obtained from an {@link java.util.concurrent.ExecutorService}
+ * (by default, the {@link Components#defaultExecutorService()}). Events
+ * are processed in the order they have been added to the queue.
+ * 
+ * When an event is fired inside an event handler, it is added to the end
+ * of the event pipeline that has invoked the handler (see
+ * {@link org.jgrapes.core.Manager#fire(Event, Channel...)}). This ensures
+ * that events triggered while handling another event are processed in
+ * sequence and that their processing is not interfered with by other
+ * threads. Events fired from threads that are not associated with an event
+ * pipeline are processed by the component tree's default event pipeline.
+ * 
+ * ![Event pipeline](EventPipeline.svg)
+ * 
+ * Before a {@link org.jgrapes.core.events.Start} event has been fired on
+ * a component tree, events fired on the tree are buffered. They are
+ * processed when the tree is started. A component can create additional
+ * event pipelines for events that should be processed independently of
+ * the tree's default pipeline (see {@link Manager#newEventPipeline()}
+ * and {@link Manager#newEventPipeline(ExecutorService)}). The event
+ * pipeline that is used when firing an event from a component's context
+ * is returned by {@link Manager#activeEventPipeline()}.
+ * 
+ * The default implementation of an event pipeline is the
+ * {@link org.jgrapes.core.internal.EventProcessor EventProcessor}. It
+ * invokes the matching handlers in the order given by their priority
+ * (see {@link Manager#addHandler(Method, HandlerScope, int)}). If a
+ * handler throws an exception, a
+ * {@link org.jgrapes.core.events.HandlingError handling error event} is
+ * fired. A handler can also suspend the handling of the event it is
+ * invoked for (see {@link Event#suspendHandling()}) and resume it later
+ * (see {@link Event#resumeHandling()}). This allows performing
+ * asynchronous processing without blocking the pipeline's thread.
+ * 
+ * See the javadoc of {@link EventPipeline} for details on the functions
+ * provided by event pipelines. E.g., {@link EventPipeline#submit(String,
+ * Runnable)} can be used to add an action to the pipeline that is
+ * executed in sequence with the pipeline's events,
+ * {@link EventPipeline#restrictEventSource(EventPipeline)} can be used
+ * to ensure that only events from a specific source pipeline are
+ * processed by a pipeline, and {@link EventPipeline#awaitExhaustion()}
+ * allows waiting until a pipeline has processed all its events.
  * 
  * Logging
  * -------
@@ -272,6 +316,40 @@
  * note left on link
  * invoke event 
  * handlers
+ * end note
+ * 
+ * @enduml
+ * 
+ * @startuml EventPipeline.svg
+ * allowmixing
+ * 
+ * class Component1 #NavajoWhite {
+ *   + fire(event: Event): void
+ * }
+ * 
+ * class Component2 #NavajoWhite {
+ *   + onSomeEvent(event: Event): void
+ * }
+ * 
+ * queue "Event pipeline" as PipelineQueue
+ * 
+ * Component1 -[hidden]right- PipelineQueue
+ * 
+ * Component1 ..> PipelineQueue : <<call>>
+ * note right on link
+ * add event to end
+ * of queue
+ * end note
+ * 
+ * PipelineQueue ..> Component2 : <<call>>
+ * note left on link
+ * invoke handlers
+ * end note
+ * 
+ * Component2 ..> PipelineQueue : <<call>>
+ * note right on link
+ * add event to end
+ * of queue
  * end note
  * 
  * @enduml

@@ -32,6 +32,19 @@ import org.jgrapes.core.EventPipeline;
 
 /**
  * This class provides the default implementation of an {@link EventPipeline}.
+ * 
+ * The event processor is driven by a single thread obtained from an
+ * executor service (see {@link EventPipeline#executorService()}). The
+ * thread takes events from the pipeline's queue one after another and
+ * invokes the matching handlers. Events that are fired while handling an
+ * event are added to the end of the queue, so they are processed after
+ * all events that have been added before them. If a handler throws an
+ * exception, a {@link org.jgrapes.core.events.HandlingError handling
+ * error event} is fired for the event. Handlers can
+ * suspend the handling of an event (see {@link Event#suspendHandling()})
+ * and resume it later (see {@link Event#resumeHandling()}); the remaining
+ * handlers are invoked after handling has been resumed, possibly from a
+ * different thread.
  */
 @SuppressWarnings("PMD.AvoidSynchronizedStatement")
 public class EventProcessor implements InternalEventPipeline, Runnable {
