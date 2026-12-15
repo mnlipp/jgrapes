@@ -1,0 +1,65 @@
+# JGrapes
+
+> JGrapes is an event driven (message driven) component framework written in
+> Java. It includes support for asynchronous I/O and can be used to build
+> reactive systems. An application consists of a tree of components that
+> interact by firing events on channels. The framework makes use of virtual
+> threads and requires Java 21 or newer.
+
+The best single summary of library usage is the description of the
+org.jgrapes.core package — the javadoc of its `package-info.java` file. It
+covers the core concepts (components, events, event handlers, channels, and
+event pipelines) and how they are used together.
+
+## Documentation
+
+- [Javadoc (latest release)](https://jgrapes.org/latest-release/javadoc/index.html):
+  API documentation of the latest released JGrapes packages. Its overview
+  page introduces the framework's architecture and main classes.
+- [Core package description](https://jgrapes.org/latest-release/javadoc/org/jgrapes/core/package-summary.html):
+  The javadoc of `package-info.java` in org.jgrapes.core — the primary
+  introduction to the framework: components, events, event handlers,
+  channels, and event pipelines.
+- [Javadoc (current development build)](https://jgrapes.org/javadoc/index.html):
+  API documentation built from the current sources.
+- [Javadoc (OSGi components)](https://jgrapes.org/javadoc-osgi/index.html):
+  JGrapes based components that integrate with the OSGi framework.
+- [Javadoc (Web Console)](https://jgrapes.org/javadoc-webconsole/index.html):
+  API documentation of the components that make up the JGrapes Web Console.
+
+## Packages
+
+- [org.jgrapes.core](https://jgrapes.org/latest-release/javadoc/org/jgrapes/core/package-summary.html):
+  The core framework: events, components, and event handling.
+- [org.jgrapes.util](https://jgrapes.org/latest-release/javadoc/org/jgrapes/util/package-summary.html):
+  Utilities, including configuration stores (JSON, YAML, TOML).
+- [org.jgrapes.io](https://jgrapes.org/latest-release/javadoc/org/jgrapes/io/package-summary.html):
+  Asynchronous I/O built on Java NIO, including JSON serialization support.
+- [org.jgrapes.http](https://jgrapes.org/latest-release/javadoc/org/jgrapes/http/package-summary.html):
+  HTTP server and client components.
+- [org.jgrapes.mail](https://jgrapes.org/latest-release/javadoc/org/jgrapes/mail/package-summary.html):
+  Email support.
+
+## Examples
+
+- [Hello World!](https://jgrapes.org/helloworld.html): The first component,
+  a minimal JGrapes application.
+- [Console Echo](https://jgrapes.org/ConsoleEchoApp.html): An echo
+  application using two components connected via a channel.
+- [TCP Echo Server](https://jgrapes.org/TcpEchoApp.html): A TCP echo server
+  built with the JGrapes I/O components.
+- [Logging](https://jgrapes.org/Logging.html): Logging configuration and
+  handler tracking in JGrapes applications.
+- [Web Console](https://jgrapes.org/WebConsole.html): A single page web
+  application built on top of the JGrapes framework.
+- [Conlet Markup](https://jgrapes.org/ConletMarkup.html): The markup used
+  by the Web Console to describe its pages.
+
+## Project
+
+- [Home page](https://jgrapes.org/): Project home page with a detailed
+  description of the framework.
+- [GitHub repository](https://github.com/mnlipp/jgrapes): Source code and
+  issue tracker.
+- [Web Console project](https://github.com/mnlipp/jgrapes-webconsole): The
+  Web Console maintained as a separate project.
