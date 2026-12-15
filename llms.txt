@@ -1,0 +1,81 @@
+# JGrapes
+
+> JGrapes is an event-driven (message-driven) component framework written in
+> Java. It includes support for asynchronous I/O and can be used to build
+> reactive systems. An application consists of a tree of components that
+> interact by firing events on channels. Requires Java 21 or newer and makes
+> use of virtual threads.
+
+This repository contains the sources of the JGrapes library packages. The jars
+have augmented manifests that allow them to be used as OSGi bundles without
+wrapping, but they do not depend on the OSGi framework. See
+https://jgrapes.org/ for the project home page and a detailed description of
+the framework.
+
+The most important single document for understanding the library is
+`package-info.java` of the core package (see below): it summarizes the core
+concepts (components, events, event handlers, channels, and event pipelines)
+and how they are used together.
+
+## Core documentation
+
+- [Core package overview](org.jgrapes.core/src/org/jgrapes/core/package-info.java):
+  The primary introduction to the framework. Summarizes library usage:
+  components, events, event handlers, channels, event pipelines, and logging.
+- [README](README.md): Project overview, Maven coordinates, and build
+  instructions.
+- [Change Log](CHANGELOG.md): Notable changes per package, following Keep a
+  Changelog and Semantic Versioning.
+
+## Core framework (org.jgrapes.core)
+
+- [Component](org.jgrapes.core/src/org/jgrapes/core/Component.java): Base
+  class for components; implements the component manager access.
+- [ComponentType](org.jgrapes.core/src/org/jgrapes/core/ComponentType.java):
+  Interface implemented by components.
+- [Manager](org.jgrapes.core/src/org/jgrapes/core/Manager.java): Enables
+  components to access framework functions: attaching/detaching children and
+  firing/handling events.
+- [Event](org.jgrapes.core/src/org/jgrapes/core/Event.java): Base class for
+  events; the event kind is represented by its Java class.
+- [NamedEvent](org.jgrapes.core/src/org/jgrapes/core/NamedEvent.java): Event
+  variant that uses a simple string name as the event kind.
+- [Channel](org.jgrapes.core/src/org/jgrapes/core/Channel.java): Identifies
+  where events are fired; channels forward events to interested handlers.
+- [EventPipeline](org.jgrapes.core/src/org/jgrapes/core/EventPipeline.java):
+  Queue of events processed sequentially by a single thread; organizes event
+  processing.
+- [Components](org.jgrapes.core/src/org/jgrapes/core/Components.java):
+  Static entry points, e.g. the default executor service.
+- [Handler annotation](org.jgrapes.core/src/org/jgrapes/core/annotation/Handler.java):
+  Registers a method as an event handler.
+- [Standard events](org.jgrapes.core/src/org/jgrapes/core/events/package-info.java):
+  Lifecycle events such as Start, Started, Stop, and Error.
+
+## Other packages
+
+- [org.jgrapes.util](org.jgrapes.util/src/org/jgrapes/util/package-info.java):
+  Utilities (configuration, YAML, TOML).
+- [org.jgrapes.io](org.jgrapes.io/src/org/jgrapes/io/package-info.java):
+  Asynchronous I/O built on Java NIO, including JSON serialization support.
+- [org.jgrapes.http](org.jgrapes.http/src/org/jgrapes/http/package-info.java):
+  HTTP server and client components.
+- [org.jgrapes.http.freemarker](org.jgrapes.http.freemarker/src/org/jgrapes/http/freemarker/package-info.java):
+  Freemarker template integration for the HTTP package.
+- [org.jgrapes.mail](org.jgrapes.mail/src/org/jgrapes/mail/package-info.java):
+  Email support.
+
+## Examples
+
+- [Examples source](examples/src/org/jgrapes/examples): Demo applications,
+  including a greeter, a TCP echo server, an HTTP server demo, and mail
+  sending examples.
+
+## Building
+
+- The project uses jdbld for build automation (not Gradle or Maven, despite
+  what the README says). Run `./jdbld build` to build all packages and
+  `./jdbld test` to run all tests. Build configuration lives in
+  `_jdbld/src/jdbld/*.java`.
+- [Contributor instructions](AGENTS.md): Agent/contributor notes on the
+  build system, package structure, code style, and testing.
