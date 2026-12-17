@@ -22,6 +22,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import org.jgrapes.core.Components.IdInfoProvider;
+import org.jgrapes.core.events.Start;
 
 /**
  * An interface that describes a queue of events that are sent to the components
@@ -31,6 +32,18 @@ import org.jgrapes.core.Components.IdInfoProvider;
  * An event pipeline is run by a single thread from an executor service. 
  * Adding several events to the same pipeline therefore ensures that they 
  * are executed in sequence.
+ * 
+ * A component can create a dedicated event pipeline (see
+ * {@link Manager#newEventPipeline()}) for events that should be processed
+ * independently of the tree's default event pipeline. A typical use case is
+ * a component that receives a high volume of events from an external source:
+ * the events are fired on the dedicated pipeline and handled with a
+ * {@link Self}-scoped handler, while result events are fired on the tree's
+ * default event pipeline (captured via {@link Event#processedBy()}, e.g. when
+ * handling the {@link Start} event) to re-synchronize them with the rest of
+ * the application. See
+ * <a href="https://jgrapes.org/Patterns.html">the Patterns page</a> for a
+ * step-by-step description of this pattern.
  */
 public interface EventPipeline extends IdInfoProvider {
 
