@@ -413,7 +413,7 @@ public abstract class ComponentVertex implements Manager, Channel {
     @SuppressWarnings("PMD.PublicMemberInNonPublicType")
     private static class TreeIterator implements Iterator<ComponentVertex> {
 
-        @SuppressWarnings({ "PMD.LooseCoupling" })
+        @SuppressWarnings({ "PMD.LooseCoupling", "PMD.ReplaceJavaUtilVector" })
         private final Stack<CurPos> stack = new Stack<>();
         private final ComponentTree tree;
 
