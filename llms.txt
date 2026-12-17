@@ -50,6 +50,9 @@ event pipelines) and how they are used together.
   built with the JGrapes I/O components.
 - [Logging](https://jgrapes.org/Logging.html): Logging configuration and
   handler tracking in JGrapes applications.
+- [Patterns](https://jgrapes.org/Patterns.html): Recurring patterns for
+  building JGrapes applications, e.g. processing events on a dedicated event
+  pipeline and re-synchronizing results.
 - [Web Console](https://jgrapes.org/WebConsole.html): A single page web
   application built on top of the JGrapes framework.
 - [Conlet Markup](https://jgrapes.org/ConletMarkup.html): The markup used
