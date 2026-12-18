@@ -216,8 +216,10 @@ demonstrates this for its title, cancel-label, apply-label, okay-label,
 and content slots.</p>
 <h3 id="rules" class="tsd-anchor-link">Rules<a href="#rules" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ol>
-<li><strong>Templates stay as direct children</strong> — the component never removes or
-moves the original <code>&lt;template&gt;</code> elements.</li>
+<li><strong>Templates stay as direct children</strong> — the component never removes the
+original <code>&lt;template&gt;</code> elements. If reordering is part of a component's
+feature set, it may reorder its direct-child templates (see
+<code>AashTablist</code>, which supports drag-and-drop reordering of tabs).</li>
 <li><strong>Teleport targets are unique</strong> — each injection point gets its own
 <code>aashId()</code> so teleported content goes to the right place.</li>
 <li><strong>Observer is childList-only</strong> — watching <code>childList: true</code> on the host
