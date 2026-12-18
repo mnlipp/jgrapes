@@ -1,6 +1,6 @@
 /*
  * JGrapes Event Driven Framework
- * Copyright (C) 2016-2018 Michael N. Lipp
+ * Copyright (C) 2016-2026 Michael N. Lipp
  * 
  * This program is free software; you can redistribute it and/or modify it 
  * under the terms of the GNU Affero General Public License as published by 
@@ -208,14 +208,22 @@
  * The package supports some specific (java.util) logging settings.
  * <dl>
  *   <dt>{@code org.jgrapes.core.handlerTracking.level}</dt>
- *   <dd>If set to {@code FINE}, causes events and their handlers to be logged
- *   before the handler is invoked. If set to {@code FINER} additionally 
- *   causes events without any handler to be logged and if set to {@code
- *   FINEST} also logs the result of invoking a handler
- *   (the additional logging is done with log level
- *   {@code FINE}, just as the logging of the invocations). Enabling the
- *   invocation logging involves some performance penalty because additional
- *   information (not required for normal operation) has to be maintained.</dd>
+ *   <dd>If set to {@code FINE}, enables events and their handlers to be logged
+ *   before the handler is invoked. If set to {@code FINER}, it additionally 
+ *   enables events for which no handler is registered to be logged. If set
+ *   to {@code FINEST} also logs the result of invoking a handler. This
+ *   additional logging is performed at log level {@code FINE}, just as the
+ *   logging of the invocations.
+ *   
+ *   When tracking is enabled, logging still occurs only if the log level
+ *   configured for the event's class is at least {@code FINE}. Thus, the
+ *   log level of events effectively serves as a filter for handler tracking.
+ *   This is reasonable because events themselves are usually passive and
+ *   have nothing to contribute to the log when executing their methods.
+ *   
+ *   Enabling invocation logging incurs some performance overhead because
+ *   additional information, which is not required for normal operation,
+ *   must be maintained.</dd>
  *   
  *   <dt>{@code org.jgrapes.core.generatorTracking.level}</dt>
  *   <dd>If set to {@code FINE}, the 

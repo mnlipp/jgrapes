@@ -21,6 +21,7 @@ package org.jgrapes.core.internal;
 import java.lang.reflect.Method;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 import org.jgrapes.core.Channel;
 import org.jgrapes.core.ComponentType;
 import org.jgrapes.core.Components;
@@ -108,7 +109,7 @@ class VerboseHandlerReference extends HandlerReference {
     }
 
     private long reportInvocation(EventBase<?> event, boolean noChannel) {
-        if (!event.isTrackable()) {
+        if (!event.isTrackable() || !isLoggable(event)) {
             return 0;
         }
         long invocation = 0;
@@ -137,7 +138,8 @@ class VerboseHandlerReference extends HandlerReference {
 
     @SuppressWarnings("PMD.GuardLogStatement")
     private void reportResult(EventBase<?> event, long invocation) {
-        if (!handlerTracking.isLoggable(Level.FINEST) || !event.isTrackable()) {
+        if (!handlerTracking.isLoggable(Level.FINEST) || !event.isTrackable()
+            || !isLoggable(event)) {
             return;
         }
         StringBuilder builder = new StringBuilder();
@@ -146,6 +148,11 @@ class VerboseHandlerReference extends HandlerReference {
             .append("]: ")
             .append(event.currentResults());
         handlerTracking.fine(builder.toString());
+    }
+
+    private boolean isLoggable(EventBase<?> event) {
+        return Logger.getLogger(event.getClass().getName())
+            .isLoggable(Level.FINE);
     }
 
     @Override
