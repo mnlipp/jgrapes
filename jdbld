@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 
-releaseVersion="0.8.1"
+releaseVersion="1.2.0"
 propertiesFile=".jdbld.properties"
 
 if [ ! -r "$propertiesFile" ]; then
@@ -33,19 +33,35 @@ jdbldCommon=$(getProperty "jdbldCommonDirectory" "$HOME/.jdbld")
 
 # Get the executable jar
 
+# Download the given jar into the common versions directory if not already
+# there. Also get the accompanying sources jar if it exists.
+downloadJar() {
+  local baseUrl="$1"
+  local urlVersion="$2"
+  local jarFileName="$3"
+
+  mkdir -p "$jdbldCommon/versions"
+  if [ ! -r "$jdbldCommon/versions/$jarFileName" ]; then
+    curl "$baseUrl/$urlVersion/$jarFileName" \
+      -o "$jdbldCommon/versions/$jarFileName"
+  fi
+
+  local sourcesFileName="${jarFileName%.jar}-sources.jar"
+  local sourcesUrl="$baseUrl/$urlVersion/$sourcesFileName"
+  if [ ! -r "$jdbldCommon/versions/$sourcesFileName" ] \
+      && curl -s -f -I "$sourcesUrl" >/dev/null; then
+    curl -s "$sourcesUrl" -o "$jdbldCommon/versions/$sourcesFileName"
+  fi
+}
+
 if [ -n "$JDBLD_JAR" ]; then
   builderJar="$JDBLD_JAR"
 elif ! expr >/dev/null "$jdbldVersion" : '.*-SNAPSHOT$'; then
   # Releases can easily be found
   repositoryBaseUrl="https://codeberg.org/api/packages/JDrupes/maven/org/jdrupes/jdrupes-builder"
+  downloadJar "$repositoryBaseUrl" "$jdbldVersion" \
+    "jdrupes-builder-$jdbldVersion.jar"
   builderJar="$jdbldCommon/versions/jdrupes-builder-$jdbldVersion.jar"
-  # Get if not already there
-  if [ ! -r "$builderJar" ]; then
-    mkdir -p "$jdbldCommon/versions"
-    # Get version
-    curl "$repositoryBaseUrl/$jdbldVersion/jdrupes-builder-$jdbldVersion.jar" \
-      -o "$builderJar"
-  fi
 else
   # Snaphost are more difficult because they have no "guessable" file name.
   xmlstarlet=$(command -v "xmlstarlet")
@@ -56,17 +72,12 @@ else
   snapshotBaseUrl="https://codeberg.org/api/packages/JDrupes/maven/org/jdrupes/jdrupes-builder"
   snapshotVersion=$(curl -s $snapshotBaseUrl/$jdbldVersion/maven-metadata.xml \
     | xmlstarlet sel -t -v "/metadata/versioning/snapshotVersions/snapshotVersion[extension='jar' and not(classifier)]/value")
+  # Cleanup old snapshots
+  snapBase=$(echo -n "$jdbldVersion" | sed 's/-SNAPSHOT$//')
+  rm -f "$jdbldCommon/versions/jdrupes-builder-$snapBase-*.jar"
+  downloadJar "$snapshotBaseUrl" "$jdbldVersion" \
+    "jdrupes-builder-$snapshotVersion.jar"
   builderJar="$jdbldCommon/versions/jdrupes-builder-$snapshotVersion.jar"
-  # Get if not already there
-  if [ ! -r "$builderJar" ]; then
-    mkdir -p "$jdbldCommon/versions"
-    # Cleanup old snapshots
-    snapBase=$(echo -n "$jdbldVersion" | sed 's/-SNAPSHOT$//')
-    rm -f "$jdbldCommon/versions/jdrupes-builder-$snapBase-*.jar"
-    # Get latest
-    curl "$snapshotBaseUrl/$jdbldVersion/jdrupes-builder-$snapshotVersion.jar" \
-      -o "$builderJar"
-  fi
 fi
 
 if [ ! -r "$builderJar" ]; then
@@ -77,9 +88,16 @@ fi
 # Remember last used
 mkdir -p "$jdbldDirectory/lib"
 if [ ! -r "$jdbldDirectory/lib/.gitignore" ]; then
-  echo "jdrupes-builder-last-used.jar" > "$jdbldDirectory/lib/.gitignore"
+  printf '%s\n' "jdrupes-builder-last-used.jar" \
+    "jdrupes-builder-last-used-sources.jar" \
+    > "$jdbldDirectory/lib/.gitignore"
 fi
 ln -sf "$builderJar" "$jdbldDirectory/lib/jdrupes-builder-last-used.jar"
+sourcesJar="${builderJar%.jar}-sources.jar"
+if [ -r "$sourcesJar" ]; then
+  ln -sf "$sourcesJar" \
+    "$jdbldDirectory/lib/jdrupes-builder-last-used-sources.jar"
+fi
 
 # Handle java related options
 
